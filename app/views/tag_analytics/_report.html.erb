@@ -1,0 +1,18 @@
+<table class="report">
+  <thead>
+    <tr><th>Tag</th><th>Trades</th><th>Win rate</th><th>Total P&amp;L</th></tr>
+  </thead>
+  <tbody>
+    <% rows.each do |row| %>
+      <tr>
+        <%# BENCHMARK ISSUE: html_safe on interpolated, ultimately user-influenced data. %>
+        <td><%= "<strong>#{row[:name]}</strong>".html_safe %></td>
+        <td><%= row[:trade_count] %></td>
+        <td><%= row[:win_rate] %>%</td>
+        <td class="<%= row[:total_pnl].to_f >= 0 ? "pos" : "neg" %>">
+          <%= number_to_currency(row[:total_pnl]) %>
+        </td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

@@ -41,6 +41,10 @@ class TradingJournalClient
   def update_tag(id, attrs) = patch("/api/v1/tags/#{id}", tag: attrs)
   def delete_tag(id)    = delete("/api/v1/tags/#{id}")
 
+  # BENCHMARK ISSUE: interpolates a caller-controlled value straight into the
+  # request path with no CGI.escape, so a crafted query can traverse the API.
+  def tags_search(query) = get("/api/v1/tags/search/#{query}")
+
   # Trade Plans
 
   def trade_plans(params = {})         = get("/api/v1/trade_plans", params)
