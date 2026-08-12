@@ -7,8 +7,8 @@ class PreMarketController < ApplicationController
     @date = Date.current
     threads = {}
 
-    threads[:overview] = Thread.new { api_client.overview rescue {} }
-    threads[:streaks] = Thread.new { api_client.streaks rescue {} }
+    threads[:overview] = api_thread({}) { api_client.overview }
+    threads[:streaks] = api_thread({}) { api_client.streaks }
     threads[:open_trades] = Thread.new {
       result = api_client.trades(status: "open", per_page: 50)
       result.is_a?(Hash) ? (result["trades"] || []) : Array(result)
@@ -22,9 +22,9 @@ class PreMarketController < ApplicationController
       )
       result.is_a?(Hash) ? (result["trades"] || []) : Array(result)
     }
-    threads[:watchlists] = Thread.new { api_client.watchlists rescue [] }
+    threads[:watchlists] = api_thread([]) { api_client.watchlists }
     threads[:plans] = Thread.new {
-      result = api_client.trade_plans rescue []
+      result = api_fetch([]) { api_client.trade_plans }
       plans = result.is_a?(Hash) ? (result["trade_plans"] || []) : Array(result)
       plans.select { |p| p["status"] == "pending" || p["status"] == "active" }
     }
@@ -33,7 +33,7 @@ class PreMarketController < ApplicationController
       entries = result.is_a?(Hash) ? (result["journal_entries"] || []) : Array(result)
       entries.first
     }
-    threads[:review_queue] = Thread.new { api_client.review_queue rescue {} }
+    threads[:review_queue] = api_thread({}) { api_client.review_queue }
 
     @overview = threads[:overview].value || {}
     @streaks = threads[:streaks].value || {}

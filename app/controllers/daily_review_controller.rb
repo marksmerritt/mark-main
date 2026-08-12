@@ -30,17 +30,17 @@ class DailyReviewController < ApplicationController
         )
         result.is_a?(Hash) ? (result["journal_entries"] || []) : Array(result)
       }
-      threads[:review_queue] = Thread.new { api_client.review_queue rescue {} }
-      threads[:streaks] = Thread.new { api_client.streaks rescue {} }
+      threads[:review_queue] = api_thread({}) { api_client.review_queue }
+      threads[:streaks] = api_thread({}) { api_client.streaks }
     end
 
     if notes_api_token.present?
-      threads[:reminders] = Thread.new { notes_client.reminders_due_today rescue [] }
+      threads[:reminders] = api_thread([]) { notes_client.reminders_due_today }
     end
 
     if budget_api_token.present?
-      threads[:recurring] = Thread.new { budget_client.recurring_summary rescue {} }
-      threads[:budget] = Thread.new { budget_client.budget_overview rescue {} }
+      threads[:recurring] = api_thread({}) { budget_client.recurring_summary }
+      threads[:budget] = api_thread({}) { budget_client.budget_overview }
     end
 
     @today_trades = threads[:today_trades]&.value || []

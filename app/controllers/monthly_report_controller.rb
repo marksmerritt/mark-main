@@ -48,7 +48,7 @@ class MonthlyReportController < ApplicationController
     # Budget data
     if budget_api_token.present?
       threads[:budget] = Thread.new {
-        budget_client.budget_overview(month: @month_start.month, year: @month_start.year) rescue {}
+        api_fetch({}) { budget_client.budget_overview(month: @month_start.month, year: @month_start.year) }
       }
       threads[:transactions] = Thread.new {
         result = budget_client.transactions(

@@ -40,8 +40,12 @@ class NoteTemplatesController < ApplicationController
   end
 
   def destroy
-    notes_client.delete_template(params[:id])
-    redirect_to note_templates_path, notice: "Template deleted."
+    result = notes_client.delete_template(params[:id])
+    if api_error?(result)
+      redirect_to note_templates_path, alert: api_error_message(result)
+    else
+      redirect_to note_templates_path, notice: "Template deleted."
+    end
   end
 
   def apply

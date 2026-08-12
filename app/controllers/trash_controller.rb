@@ -7,8 +7,12 @@ class TrashController < ApplicationController
   end
 
   def restore
-    notes_client.restore_note(params[:id])
-    redirect_to trash_index_path, notice: "Note restored."
+    result = notes_client.restore_note(params[:id])
+    if api_error?(result)
+      redirect_to trash_index_path, alert: api_error_message(result)
+    else
+      redirect_to trash_index_path, notice: "Note restored."
+    end
   end
 
   def empty

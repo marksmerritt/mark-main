@@ -41,7 +41,7 @@ class HabitTrackerController < ApplicationController
         []
       end
       threads[:streaks] = Thread.new do
-        api_client.streaks rescue {}
+        api_fetch({}) { api_client.streaks }
       end
     end
 

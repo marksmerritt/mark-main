@@ -6,8 +6,8 @@ class WritingStatsController < ApplicationController
   def show
     threads = {}
     threads[:notes] = Thread.new { notes_client.notes(per_page: 1000) }
-    threads[:stats] = Thread.new { notes_client.stats rescue {} }
-    threads[:notebooks] = Thread.new { notes_client.notebooks rescue [] }
+    threads[:stats] = api_thread({}) { notes_client.stats }
+    threads[:notebooks] = api_thread([]) { notes_client.notebooks }
 
     notes_result = threads[:notes].value
     @notes = notes_result.is_a?(Hash) ? (notes_result["notes"] || []) : Array(notes_result)

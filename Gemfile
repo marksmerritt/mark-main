@@ -48,6 +48,9 @@ group :development do
 end
 
 group :test do
+  # minitest 6 is incompatible with the Rails 7.2 test runner
+  gem "minitest", "~> 5.25"
+
   # Use system testing [https://guides.rubyonrails.org/testing.html#system-testing]
   gem "capybara"
   gem "selenium-webdriver"

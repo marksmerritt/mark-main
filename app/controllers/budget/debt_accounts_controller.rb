@@ -49,8 +49,12 @@ module Budget
     end
 
     def destroy
-      budget_client.delete_debt_account(params[:id])
-      redirect_to budget_debt_accounts_path, notice: "Account deleted."
+      result = budget_client.delete_debt_account(params[:id])
+      if api_error?(result)
+        redirect_to budget_debt_accounts_path, alert: api_error_message(result)
+      else
+        redirect_to budget_debt_accounts_path, notice: "Account deleted."
+      end
     end
 
     def pay

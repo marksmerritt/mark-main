@@ -69,8 +69,12 @@ class WatchlistsController < ApplicationController
   end
 
   def destroy
-    api_client.delete_watchlist(params[:id])
-    redirect_to watchlists_path, notice: "Watchlist item deleted successfully."
+    result = api_client.delete_watchlist(params[:id])
+    if api_error?(result)
+      redirect_to watchlists_path, alert: api_error_message(result)
+    else
+      redirect_to watchlists_path, notice: "Watchlist item deleted successfully."
+    end
   end
 
   private

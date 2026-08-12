@@ -18,29 +18,35 @@ class WeeklyReportController < ApplicationController
     # ---- Trading API ----
     if api_token.present?
       threads[:trades] = Thread.new {
-        result = api_client.trades(
-          start_date: @week_start.to_s,
-          end_date: (@week_end + 1.day).to_s,
-          per_page: 200,
-          status: "closed"
-        ) rescue {}
+        result = api_fetch({}) do
+          api_client.trades(
+            start_date: @week_start.to_s,
+            end_date: (@week_end + 1.day).to_s,
+            per_page: 200,
+            status: "closed"
+          )
+        end
         result.is_a?(Hash) ? (result["trades"] || []) : Array(result)
       }
       threads[:journal] = Thread.new {
-        result = api_client.journal_entries(
-          start_date: @week_start.to_s,
-          end_date: @week_end.to_s,
-          per_page: 50
-        ) rescue {}
+        result = api_fetch({}) do
+          api_client.journal_entries(
+            start_date: @week_start.to_s,
+            end_date: @week_end.to_s,
+            per_page: 50
+          )
+        end
         result.is_a?(Hash) ? (result["journal_entries"] || []) : Array(result)
       }
       threads[:prev_trades] = Thread.new {
-        result = api_client.trades(
-          start_date: @prev_week_start.to_s,
-          end_date: (@prev_week_end + 1.day).to_s,
-          per_page: 200,
-          status: "closed"
-        ) rescue {}
+        result = api_fetch({}) do
+          api_client.trades(
+            start_date: @prev_week_start.to_s,
+            end_date: (@prev_week_end + 1.day).to_s,
+            per_page: 200,
+            status: "closed"
+          )
+        end
         result.is_a?(Hash) ? (result["trades"] || []) : Array(result)
       }
     end
@@ -48,33 +54,39 @@ class WeeklyReportController < ApplicationController
     # ---- Budget API ----
     if budget_api_token.present?
       threads[:transactions] = Thread.new {
-        result = budget_client.transactions(
-          start_date: @week_start.to_s,
-          end_date: @week_end.to_s,
-          per_page: 200
-        ) rescue {}
+        result = api_fetch({}) do
+          budget_client.transactions(
+            start_date: @week_start.to_s,
+            end_date: @week_end.to_s,
+            per_page: 200
+          )
+        end
         result.is_a?(Hash) ? (result["transactions"] || []) : Array(result)
       }
       threads[:prev_transactions] = Thread.new {
-        result = budget_client.transactions(
-          start_date: @prev_week_start.to_s,
-          end_date: @prev_week_end.to_s,
-          per_page: 200
-        ) rescue {}
+        result = api_fetch({}) do
+          budget_client.transactions(
+            start_date: @prev_week_start.to_s,
+            end_date: @prev_week_end.to_s,
+            per_page: 200
+          )
+        end
         result.is_a?(Hash) ? (result["transactions"] || []) : Array(result)
       }
       threads[:budget_overview] = Thread.new {
-        budget_client.budget_overview(
-          month: @week_start.month,
-          year: @week_start.year
-        ) rescue {}
+        api_fetch({}) do
+          budget_client.budget_overview(
+            month: @week_start.month,
+            year: @week_start.year
+          )
+        end
       }
     end
 
     # ---- Notes API ----
     if notes_api_token.present?
       threads[:notes] = Thread.new {
-        result = notes_client.notes(per_page: 200, sort: "updated_at_desc") rescue {}
+        result = api_fetch({}) { notes_client.notes(per_page: 200, sort: "updated_at_desc") }
         all = result.is_a?(Hash) ? (result["notes"] || []) : Array(result)
         all.select { |n|
           updated = n["updated_at"] || n["created_at"]
@@ -84,7 +96,7 @@ class WeeklyReportController < ApplicationController
         }
       }
       threads[:prev_notes] = Thread.new {
-        result = notes_client.notes(per_page: 200, sort: "updated_at_desc") rescue {}
+        result = api_fetch({}) { notes_client.notes(per_page: 200, sort: "updated_at_desc") }
         all = result.is_a?(Hash) ? (result["notes"] || []) : Array(result)
         all.select { |n|
           updated = n["updated_at"] || n["created_at"]

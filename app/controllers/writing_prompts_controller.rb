@@ -2,11 +2,11 @@ class WritingPromptsController < ApplicationController
   before_action :require_notes_connection
 
   def show
-    notes_result = notes_client.notes(per_page: 500) rescue []
+    notes_result = api_fetch([]) { notes_client.notes(per_page: 500) }
     @notes = notes_result.is_a?(Hash) ? (notes_result["notes"] || []) : Array(notes_result)
     @notes = @notes.select { |n| n.is_a?(Hash) }
 
-    notebooks_result = notes_client.notebooks rescue []
+    notebooks_result = api_fetch([]) { notes_client.notebooks }
     @notebooks = notebooks_result.is_a?(Array) ? notebooks_result : (notebooks_result.is_a?(Hash) ? (notebooks_result["notebooks"] || []) : [])
 
     # Enrich notes with word count and parsed dates

@@ -5,8 +5,8 @@ class SizingAdvisorController < ApplicationController
 
   def show
     threads = {}
-    threads[:trades] = Thread.new { api_client.trades(per_page: 500) rescue {} }
-    threads[:stats] = Thread.new { api_client.overview rescue {} }
+    threads[:trades] = api_thread({}) { api_client.trades(per_page: 500) }
+    threads[:stats] = api_thread({}) { api_client.overview }
 
     trades_result = threads[:trades].value
     @trades = trades_result.is_a?(Hash) ? (trades_result["trades"] || []) : Array(trades_result)

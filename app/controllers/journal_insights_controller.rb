@@ -7,7 +7,7 @@ class JournalInsightsController < ApplicationController
     threads = {}
     threads[:journal] = Thread.new { api_client.journal_entries(per_page: 500) }
     threads[:trades] = Thread.new { api_client.trades(per_page: 2000, status: "closed") }
-    threads[:streaks] = Thread.new { api_client.streaks rescue {} }
+    threads[:streaks] = api_thread({}) { api_client.streaks }
 
     journal_result = threads[:journal].value
     @entries = journal_result.is_a?(Hash) ? (journal_result["journal_entries"] || []) : Array(journal_result)

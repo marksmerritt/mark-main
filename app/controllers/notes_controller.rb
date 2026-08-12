@@ -7,8 +7,8 @@ class NotesController < ApplicationController
     threads[:notes] = Thread.new { notes_client.notes(filter_params) }
 
     if params[:page].to_i <= 1
-      threads[:stats] = Thread.new { notes_client.stats rescue {} }
-      threads[:activity] = Thread.new { notes_client.activity_stats rescue [] }
+      threads[:stats] = api_thread({}) { notes_client.stats }
+      threads[:activity] = api_thread([]) { notes_client.activity_stats }
       threads[:notebooks] = Thread.new { notes_client.notebooks }
       threads[:tags] = Thread.new { cached_notes_tags }
     end
@@ -34,9 +34,9 @@ class NotesController < ApplicationController
   def show
     threads = {}
     threads[:note] = Thread.new { notes_client.note(params[:id]) }
-    threads[:backlinks] = Thread.new { notes_client.note_backlinks(params[:id]) rescue [] }
-    threads[:similar] = Thread.new { notes_client.similar_notes(params[:id]) rescue [] }
-    threads[:notebooks] = Thread.new { notes_client.notebooks rescue [] }
+    threads[:backlinks] = api_thread([]) { notes_client.note_backlinks(params[:id]) }
+    threads[:similar] = api_thread([]) { notes_client.similar_notes(params[:id]) }
+    threads[:notebooks] = api_thread([]) { notes_client.notebooks }
 
     @note = threads[:note].value
     backlinks_result = threads[:backlinks].value
@@ -94,28 +94,48 @@ class NotesController < ApplicationController
   end
 
   def destroy
-    notes_client.delete_note(params[:id])
-    redirect_to notes_path, notice: "Note deleted successfully."
+    result = notes_client.delete_note(params[:id])
+    if api_error?(result)
+      redirect_to notes_path, alert: api_error_message(result)
+    else
+      redirect_to notes_path, notice: "Note deleted successfully."
+    end
   end
 
   def pin
-    notes_client.pin_note(params[:id])
-    redirect_back fallback_location: note_path(params[:id]), notice: "Note pinned."
+    result = notes_client.pin_note(params[:id])
+    if api_error?(result)
+      redirect_back fallback_location: note_path(params[:id]), alert: api_error_message(result)
+    else
+      redirect_back fallback_location: note_path(params[:id]), notice: "Note pinned."
+    end
   end
 
   def unpin
-    notes_client.unpin_note(params[:id])
-    redirect_back fallback_location: note_path(params[:id]), notice: "Note unpinned."
+    result = notes_client.unpin_note(params[:id])
+    if api_error?(result)
+      redirect_back fallback_location: note_path(params[:id]), alert: api_error_message(result)
+    else
+      redirect_back fallback_location: note_path(params[:id]), notice: "Note unpinned."
+    end
   end
 
   def favorite
-    notes_client.favorite_note(params[:id])
-    redirect_back fallback_location: note_path(params[:id]), notice: "Note favorited."
+    result = notes_client.favorite_note(params[:id])
+    if api_error?(result)
+      redirect_back fallback_location: note_path(params[:id]), alert: api_error_message(result)
+    else
+      redirect_back fallback_location: note_path(params[:id]), notice: "Note favorited."
+    end
   end
 
   def unfavorite
-    notes_client.unfavorite_note(params[:id])
-    redirect_back fallback_location: note_path(params[:id]), notice: "Note unfavorited."
+    result = notes_client.unfavorite_note(params[:id])
+    if api_error?(result)
+      redirect_back fallback_location: note_path(params[:id]), alert: api_error_message(result)
+    else
+      redirect_back fallback_location: note_path(params[:id]), notice: "Note unfavorited."
+    end
   end
 
   def duplicate
@@ -133,19 +153,27 @@ class NotesController < ApplicationController
     if result["shared_token"].present?
       redirect_to note_path(params[:id]), notice: "Note shared! Public link is ready."
     else
-      redirect_to note_path(params[:id]), notice: "Note shared."
+      redirect_to note_path(params[:id]), alert: api_error_message(result, "Note could not be shared.")
     end
   end
 
   def unshare
-    notes_client.unshare_note(params[:id])
-    redirect_to note_path(params[:id]), notice: "Note is no longer shared."
+    result = notes_client.unshare_note(params[:id])
+    if api_error?(result)
+      redirect_to note_path(params[:id]), alert: api_error_message(result)
+    else
+      redirect_to note_path(params[:id]), notice: "Note is no longer shared."
+    end
   end
 
   def move
     notebook_id = params[:notebook_id]
-    notes_client.move_note(params[:id], notebook_id)
-    redirect_to note_path(params[:id]), notice: "Note moved successfully."
+    result = notes_client.move_note(params[:id], notebook_id)
+    if api_error?(result)
+      redirect_to note_path(params[:id]), alert: api_error_message(result)
+    else
+      redirect_to note_path(params[:id]), notice: "Note moved successfully."
+    end
   end
 
   def export_markdown
@@ -193,11 +221,11 @@ class NotesController < ApplicationController
 
   def productivity
     threads = {}
-    threads[:stats] = Thread.new { notes_client.stats rescue {} }
-    threads[:activity] = Thread.new { notes_client.activity_stats rescue [] }
-    threads[:by_notebook] = Thread.new { notes_client.stats_by_notebook rescue [] }
-    threads[:by_tag] = Thread.new { notes_client.stats_by_tag rescue [] }
-    threads[:recent] = Thread.new { notes_client.notes(per_page: 100) rescue {} }
+    threads[:stats] = api_thread({}) { notes_client.stats }
+    threads[:activity] = api_thread([]) { notes_client.activity_stats }
+    threads[:by_notebook] = api_thread([]) { notes_client.stats_by_notebook }
+    threads[:by_tag] = api_thread([]) { notes_client.stats_by_tag }
+    threads[:recent] = api_thread({}) { notes_client.notes(per_page: 100) }
 
     stats_result = threads[:stats].value
     @stats = stats_result.is_a?(Hash) ? stats_result : {}
@@ -241,7 +269,7 @@ class NotesController < ApplicationController
   def knowledge_graph
     threads = {}
     threads[:notes] = Thread.new { notes_client.notes(per_page: 200) }
-    threads[:notebooks] = Thread.new { notes_client.notebooks rescue [] }
+    threads[:notebooks] = api_thread([]) { notes_client.notebooks }
 
     result = threads[:notes].value
     notes = result.is_a?(Hash) ? (result["notes"] || []) : (result || [])

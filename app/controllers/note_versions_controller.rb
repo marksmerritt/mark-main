@@ -13,7 +13,11 @@ class NoteVersionsController < ApplicationController
   end
 
   def revert
-    notes_client.revert_note(params[:note_id], params[:id])
-    redirect_to note_path(params[:note_id]), notice: "Note reverted successfully."
+    result = notes_client.revert_note(params[:note_id], params[:id])
+    if api_error?(result)
+      redirect_to note_path(params[:note_id]), alert: api_error_message(result)
+    else
+      redirect_to note_path(params[:note_id]), notice: "Note reverted successfully."
+    end
   end
 end

@@ -54,8 +54,12 @@ module Budget
     end
 
     def destroy
-      budget_client.delete_transaction(params[:id])
-      redirect_to budget_transactions_path, notice: "Transaction deleted."
+      result = budget_client.delete_transaction(params[:id])
+      if api_error?(result)
+        redirect_to budget_transactions_path, alert: api_error_message(result)
+      else
+        redirect_to budget_transactions_path, notice: "Transaction deleted."
+      end
     end
 
     def merchants
@@ -91,18 +95,30 @@ module Budget
     end
 
     def unsplit
-      budget_client.unsplit_transaction(params[:id])
-      redirect_to budget_transactions_path, notice: "Split removed."
+      result = budget_client.unsplit_transaction(params[:id])
+      if api_error?(result)
+        redirect_to budget_transactions_path, alert: api_error_message(result)
+      else
+        redirect_to budget_transactions_path, notice: "Split removed."
+      end
     end
 
     def add_tag
-      budget_client.add_tag_to_transaction(params[:id], params[:tag_name])
-      redirect_back fallback_location: budget_transactions_path, notice: "Tag added."
+      result = budget_client.add_tag_to_transaction(params[:id], params[:tag_name])
+      if api_error?(result)
+        redirect_back fallback_location: budget_transactions_path, alert: api_error_message(result)
+      else
+        redirect_back fallback_location: budget_transactions_path, notice: "Tag added."
+      end
     end
 
     def remove_tag
-      budget_client.remove_tag_from_transaction(params[:id], params[:tag_name])
-      redirect_back fallback_location: budget_transactions_path, notice: "Tag removed."
+      result = budget_client.remove_tag_from_transaction(params[:id], params[:tag_name])
+      if api_error?(result)
+        redirect_back fallback_location: budget_transactions_path, alert: api_error_message(result)
+      else
+        redirect_back fallback_location: budget_transactions_path, notice: "Tag removed."
+      end
     end
 
     def bulk_assign

@@ -41,25 +41,25 @@ class MorningBriefingController < ApplicationController
     # ---- Trading API ----
     if api_token.present?
       threads[:overview] = Thread.new do
-        api_client.overview rescue {}
+        api_fetch({}) { api_client.overview }
       end
 
       threads[:streaks] = Thread.new do
-        api_client.streaks rescue {}
+        api_fetch({}) { api_client.streaks }
       end
 
       threads[:recent_trades] = Thread.new do
-        result = api_client.trades(per_page: 10, status: "closed") rescue {}
+        result = api_fetch({}) { api_client.trades(per_page: 10, status: "closed") }
         result.is_a?(Hash) ? (result["trades"] || []) : Array(result)
       end
 
       threads[:open_trades] = Thread.new do
-        result = api_client.trades(status: "open", per_page: 50) rescue {}
+        result = api_fetch({}) { api_client.trades(status: "open", per_page: 50) }
         result.is_a?(Hash) ? (result["trades"] || []) : Array(result)
       end
 
       threads[:journal] = Thread.new do
-        result = api_client.journal_entries(per_page: 5, sort: "date_desc") rescue {}
+        result = api_fetch({}) { api_client.journal_entries(per_page: 5, sort: "date_desc") }
         result.is_a?(Hash) ? (result["journal_entries"] || []) : Array(result)
       end
     end
@@ -67,36 +67,40 @@ class MorningBriefingController < ApplicationController
     # ---- Notes API ----
     if notes_api_token.present?
       threads[:notes] = Thread.new do
-        result = notes_client.notes(per_page: 3, sort: "updated_at_desc") rescue {}
+        result = api_fetch({}) { notes_client.notes(per_page: 3, sort: "updated_at_desc") }
         all = result.is_a?(Hash) ? (result["notes"] || []) : Array(result)
         all.first(3)
       end
 
       threads[:notes_stats] = Thread.new do
-        notes_client.stats rescue {}
+        api_fetch({}) { notes_client.stats }
       end
     end
 
     # ---- Budget API ----
     if budget_api_token.present?
       threads[:transactions] = Thread.new do
-        result = budget_client.transactions(
-          start_date: Date.current.to_s,
-          end_date: (Date.current + 1.day).to_s,
-          per_page: 50
-        ) rescue {}
+        result = api_fetch({}) do
+          budget_client.transactions(
+            start_date: Date.current.to_s,
+            end_date: (Date.current + 1.day).to_s,
+            per_page: 50
+          )
+        end
         result.is_a?(Hash) ? (result["transactions"] || []) : Array(result)
       end
 
       threads[:budget_overview] = Thread.new do
-        budget_client.budget_overview(
-          month: Date.current.month,
-          year: Date.current.year
-        ) rescue {}
+        api_fetch({}) do
+          budget_client.budget_overview(
+            month: Date.current.month,
+            year: Date.current.year
+          )
+        end
       end
 
       threads[:recurring] = Thread.new do
-        budget_client.recurring_summary rescue {}
+        api_fetch({}) { budget_client.recurring_summary }
       end
     end
 

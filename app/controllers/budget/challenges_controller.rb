@@ -37,25 +37,38 @@ module Budget
         redirect_to budget_challenge_path(result["id"]), notice: "Challenge started!"
       else
         @challenge = challenge_params
-        @presets = budget_client.challenge_presets rescue []
+        @presets = api_fetch([]) { budget_client.challenge_presets }
+        @presets = [] unless @presets.is_a?(Array)
         @errors = result["errors"] || [result["message"]]
         render :new, status: :unprocessable_entity
       end
     end
 
     def destroy
-      budget_client.delete_savings_challenge(params[:id])
-      redirect_to budget_challenges_path, notice: "Challenge deleted."
+      result = budget_client.delete_savings_challenge(params[:id])
+      if api_error?(result)
+        redirect_to budget_challenges_path, alert: api_error_message(result)
+      else
+        redirect_to budget_challenges_path, notice: "Challenge deleted."
+      end
     end
 
     def evaluate
-      budget_client.evaluate_challenge(params[:id])
-      redirect_to budget_challenge_path(params[:id]), notice: "Challenge evaluated."
+      result = budget_client.evaluate_challenge(params[:id])
+      if api_error?(result)
+        redirect_to budget_challenge_path(params[:id]), alert: api_error_message(result)
+      else
+        redirect_to budget_challenge_path(params[:id]), notice: "Challenge evaluated."
+      end
     end
 
     def abandon
-      budget_client.abandon_challenge(params[:id])
-      redirect_to budget_challenges_path, notice: "Challenge abandoned."
+      result = budget_client.abandon_challenge(params[:id])
+      if api_error?(result)
+        redirect_to budget_challenges_path, alert: api_error_message(result)
+      else
+        redirect_to budget_challenges_path, notice: "Challenge abandoned."
+      end
     end
 
     private

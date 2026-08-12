@@ -40,8 +40,12 @@ class TagsController < ApplicationController
   end
 
   def destroy
-    api_client.delete_tag(params[:id])
-    redirect_to tags_path, notice: "Tag deleted successfully."
+    result = api_client.delete_tag(params[:id])
+    if api_error?(result)
+      redirect_to tags_path, alert: api_error_message(result)
+    else
+      redirect_to tags_path, notice: "Tag deleted successfully."
+    end
   end
 
   private

@@ -23,8 +23,12 @@ class RemindersController < ApplicationController
   end
 
   def destroy
-    notes_client.delete_reminder(params[:id])
-    redirect_back fallback_location: reminders_path, notice: "Reminder deleted."
+    result = notes_client.delete_reminder(params[:id])
+    if api_error?(result)
+      redirect_back fallback_location: reminders_path, alert: api_error_message(result)
+    else
+      redirect_back fallback_location: reminders_path, notice: "Reminder deleted."
+    end
   end
 
   private

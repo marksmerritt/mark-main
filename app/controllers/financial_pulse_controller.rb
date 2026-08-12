@@ -8,33 +8,33 @@ class FinancialPulseController < ApplicationController
     threads = {}
 
     if api_token.present?
-      threads[:overview] = Thread.new { api_client.overview rescue {} }
-      threads[:streaks] = Thread.new { api_client.streaks rescue {} }
+      threads[:overview] = api_thread({}) { api_client.overview }
+      threads[:streaks] = api_thread({}) { api_client.streaks }
       threads[:open_trades] = Thread.new {
-        result = api_client.trades(status: "open", per_page: 50) rescue {}
+        result = api_fetch({}) { api_client.trades(status: "open", per_page: 50) }
         result.is_a?(Hash) ? (result["trades"] || []) : Array(result)
       }
       threads[:recent_trades] = Thread.new {
-        result = api_client.trades(per_page: 10, status: "closed") rescue {}
+        result = api_fetch({}) { api_client.trades(per_page: 10, status: "closed") }
         result.is_a?(Hash) ? (result["trades"] || []) : Array(result)
       }
     end
 
     if budget_api_token.present?
-      threads[:budget] = Thread.new { budget_client.budget_overview rescue {} }
-      threads[:debt] = Thread.new { budget_client.debt_overview rescue {} }
+      threads[:budget] = api_thread({}) { budget_client.budget_overview }
+      threads[:debt] = api_thread({}) { budget_client.debt_overview }
       threads[:alerts] = Thread.new {
-        result = budget_client.alerts(status: "unread") rescue {}
+        result = api_fetch({}) { budget_client.alerts(status: "unread") }
         result.is_a?(Hash) ? (result["alerts"] || []) : []
       }
       threads[:goals] = Thread.new {
-        result = budget_client.goals(status: "active") rescue []
+        result = api_fetch([]) { budget_client.goals(status: "active") }
         result.is_a?(Array) ? result : (result.is_a?(Hash) ? (result["goals"] || []) : [])
       }
     end
 
     if notes_api_token.present?
-      threads[:notes_stats] = Thread.new { notes_client.stats rescue {} }
+      threads[:notes_stats] = api_thread({}) { notes_client.stats }
     end
 
     # Collect results

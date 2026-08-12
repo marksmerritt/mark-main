@@ -5,10 +5,10 @@ class PerformanceBenchmarksController < ApplicationController
 
   def show
     threads = {}
-    threads[:stats] = Thread.new { api_client.overview rescue {} }
-    threads[:trades] = Thread.new { api_client.trades(per_page: 500) rescue {} }
-    threads[:equity] = Thread.new { api_client.equity_curve rescue {} }
-    threads[:streaks] = Thread.new { api_client.streaks rescue {} }
+    threads[:stats] = api_thread({}) { api_client.overview }
+    threads[:trades] = api_thread({}) { api_client.trades(per_page: 500) }
+    threads[:equity] = api_thread({}) { api_client.equity_curve }
+    threads[:streaks] = api_thread({}) { api_client.streaks }
 
     @stats = threads[:stats].value || {}
     @stats = {} unless @stats.is_a?(Hash)

@@ -122,14 +122,14 @@ module Budget
       @pct_through_month = (@day_of_month.to_f / @total_days * 100).round(1)
 
       threads = {}
-      threads[:overview] = Thread.new { budget_client.budget_overview(month: @month, year: @year) rescue {} }
-      threads[:categories] = Thread.new { budget_client.spending_by_category(month: @month, year: @year) rescue {} }
+      threads[:overview] = api_thread({}) { budget_client.budget_overview(month: @month, year: @year) }
+      threads[:categories] = api_thread({}) { budget_client.spending_by_category(month: @month, year: @year) }
       threads[:transactions] = Thread.new {
-        budget_client.transactions(month: @month, year: @year, per_page: 500) rescue {}
+        api_fetch({}) { budget_client.transactions(month: @month, year: @year, per_page: 500) }
       }
       threads[:prev_overview] = Thread.new {
         prev = @month_start - 1.month
-        budget_client.budget_overview(month: prev.month, year: prev.year) rescue {}
+        api_fetch({}) { budget_client.budget_overview(month: prev.month, year: prev.year) }
       }
 
       overview = threads[:overview].value
@@ -223,15 +223,15 @@ module Budget
       @year = (params[:year] || Date.current.year).to_i
 
       threads = {}
-      threads[:income_expenses] = Thread.new { budget_client.income_vs_expenses(months: 12) rescue {} }
-      threads[:net_worth] = Thread.new { budget_client.net_worth rescue {} }
-      threads[:nw_timeline] = Thread.new { budget_client.net_worth_timeline rescue {} }
-      threads[:debt] = Thread.new { budget_client.debt_overview rescue {} }
-      threads[:goals] = Thread.new { budget_client.goals rescue [] }
+      threads[:income_expenses] = api_thread({}) { budget_client.income_vs_expenses(months: 12) }
+      threads[:net_worth] = api_thread({}) { budget_client.net_worth }
+      threads[:nw_timeline] = api_thread({}) { budget_client.net_worth_timeline }
+      threads[:debt] = api_thread({}) { budget_client.debt_overview }
+      threads[:goals] = api_thread([]) { budget_client.goals }
       threads[:transactions] = Thread.new {
-        budget_client.transactions(year: @year, per_page: 2000) rescue {}
+        api_fetch({}) { budget_client.transactions(year: @year, per_page: 2000) }
       }
-      threads[:recurring] = Thread.new { budget_client.recurring_transactions rescue [] }
+      threads[:recurring] = api_thread([]) { budget_client.recurring_transactions }
 
       ie_data = threads[:income_expenses].value
       ie_data = {} unless ie_data.is_a?(Hash)
@@ -316,8 +316,8 @@ module Budget
 
     def subscription_audit
       threads = {}
-      threads[:recurring] = Thread.new { budget_client.recurring_transactions rescue [] }
-      threads[:summary] = Thread.new { budget_client.recurring_summary rescue {} }
+      threads[:recurring] = api_thread([]) { budget_client.recurring_transactions }
+      threads[:summary] = api_thread({}) { budget_client.recurring_summary }
 
       result = threads[:recurring].value
       @items = result.is_a?(Array) ? result : (result.is_a?(Hash) ? (result["recurring_transactions"] || result["items"] || []) : [])
@@ -365,10 +365,10 @@ module Budget
 
       threads = {}
       threads[:transactions] = Thread.new {
-        budget_client.transactions(months: @months_back, per_page: 2000) rescue {}
+        api_fetch({}) { budget_client.transactions(months: @months_back, per_page: 2000) }
       }
       threads[:categories] = Thread.new {
-        budget_client.spending_by_category(month: Date.current.month, year: Date.current.year) rescue {}
+        api_fetch({}) { budget_client.spending_by_category(month: Date.current.month, year: Date.current.year) }
       }
 
       txn_result = threads[:transactions].value
@@ -475,12 +475,12 @@ module Budget
       @months_back = (params[:months] || 12).to_i
 
       threads = {}
-      threads[:ie] = Thread.new { budget_client.income_vs_expenses(months: @months_back) rescue {} }
+      threads[:ie] = api_thread({}) { budget_client.income_vs_expenses(months: @months_back) }
       threads[:transactions] = Thread.new {
-        budget_client.transactions(months: @months_back, per_page: 2000) rescue {}
+        api_fetch({}) { budget_client.transactions(months: @months_back, per_page: 2000) }
       }
-      threads[:overview] = Thread.new { budget_client.budget_overview rescue {} }
-      threads[:recurring] = Thread.new { budget_client.recurring_transactions rescue [] }
+      threads[:overview] = api_thread({}) { budget_client.budget_overview }
+      threads[:recurring] = api_thread([]) { budget_client.recurring_transactions }
 
       ie_result = threads[:ie].value
       ie_data = ie_result.is_a?(Hash) ? ie_result : {}
@@ -607,10 +607,10 @@ module Budget
 
     def net_worth_details
       threads = {}
-      threads[:net_worth] = Thread.new { budget_client.net_worth rescue {} }
-      threads[:timeline] = Thread.new { budget_client.net_worth_timeline rescue {} }
-      threads[:debt] = Thread.new { budget_client.debt_overview rescue {} }
-      threads[:goals] = Thread.new { budget_client.goals rescue [] }
+      threads[:net_worth] = api_thread({}) { budget_client.net_worth }
+      threads[:timeline] = api_thread({}) { budget_client.net_worth_timeline }
+      threads[:debt] = api_thread({}) { budget_client.debt_overview }
+      threads[:goals] = api_thread([]) { budget_client.goals }
 
       nw = threads[:net_worth].value
       @net_worth = nw.is_a?(Hash) ? nw : {}
@@ -662,8 +662,8 @@ module Budget
 
     def bill_tracker
       threads = {}
-      threads[:recurring] = Thread.new { budget_client.recurring_transactions rescue [] }
-      threads[:transactions] = Thread.new { budget_client.transactions(months: 12, per_page: 2000) rescue {} }
+      threads[:recurring] = api_thread([]) { budget_client.recurring_transactions }
+      threads[:transactions] = api_thread({}) { budget_client.transactions(months: 12, per_page: 2000) }
 
       recurring_result = threads[:recurring].value
       @items = if recurring_result.is_a?(Array)
@@ -868,7 +868,7 @@ module Budget
     def spending_patterns
       @months_back = (params[:months] || 3).to_i
 
-      txn_result = budget_client.transactions(months: @months_back, per_page: 2000) rescue {}
+      txn_result = api_fetch({}) { budget_client.transactions(months: @months_back, per_page: 2000) }
       all_transactions = if txn_result.is_a?(Hash)
                            txn_result["transactions"] || []
                          elsif txn_result.is_a?(Array)

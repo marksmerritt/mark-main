@@ -7,8 +7,8 @@ class HomeController < ApplicationController
       threads[:trades]   = Thread.new { api_client.trades(per_page: 10) }
       threads[:tags]     = Thread.new { cached_tags }
       threads[:journal]  = Thread.new { api_client.journal_entries(per_page: 5) }
-      threads[:equity]   = Thread.new { api_client.equity_curve rescue {} }
-      threads[:watchlists] = Thread.new { api_client.watchlists rescue [] }
+      threads[:equity]   = api_thread({}) { api_client.equity_curve }
+      threads[:watchlists] = api_thread([]) { api_client.watchlists }
 
       @stats = threads[:stats].value
       @streaks = threads[:streaks].value
@@ -40,12 +40,12 @@ class HomeController < ApplicationController
       budget_threads = {}
       budget_threads[:overview] = Thread.new { budget_client.budget_overview }
       budget_threads[:forecast] = Thread.new { budget_client.forecast }
-      budget_threads[:recurring] = Thread.new { budget_client.recurring_summary rescue {} }
-      budget_threads[:goals] = Thread.new { budget_client.goals(status: "active") rescue [] }
-      budget_threads[:debt] = Thread.new { budget_client.debt_overview rescue {} }
-      budget_threads[:trends] = Thread.new { budget_client.spending_trends(months: 6) rescue [] }
-      budget_threads[:challenges] = Thread.new { budget_client.savings_challenges(status: "active") rescue [] }
-      budget_threads[:alerts] = Thread.new { budget_client.alerts(status: "unread") rescue {} }
+      budget_threads[:recurring] = api_thread({}) { budget_client.recurring_summary }
+      budget_threads[:goals] = api_thread([]) { budget_client.goals(status: "active") }
+      budget_threads[:debt] = api_thread({}) { budget_client.debt_overview }
+      budget_threads[:trends] = api_thread([]) { budget_client.spending_trends(months: 6) }
+      budget_threads[:challenges] = api_thread([]) { budget_client.savings_challenges(status: "active") }
+      budget_threads[:alerts] = api_thread({}) { budget_client.alerts(status: "unread") }
 
       @budget_overview = budget_threads[:overview].value
       @budget_forecast = budget_threads[:forecast].value
@@ -63,8 +63,8 @@ class HomeController < ApplicationController
     # Review stats
     if api_token.present?
       review_threads = {}
-      review_threads[:queue] = Thread.new { api_client.review_queue rescue {} }
-      review_threads[:stats] = Thread.new { api_client.review_stats rescue {} }
+      review_threads[:queue] = api_thread({}) { api_client.review_queue }
+      review_threads[:stats] = api_thread({}) { api_client.review_stats }
       queue_result = review_threads[:queue].value
       @unreviewed_count = queue_result.is_a?(Hash) ? (queue_result["count"] || 0) : 0
       @review_stats = review_threads[:stats].value

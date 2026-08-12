@@ -8,25 +8,25 @@ class GoalTrackerController < ApplicationController
 
     # Trading data
     if api_token.present?
-      threads[:trading_overview] = Thread.new { api_client.overview rescue {} }
-      threads[:trading_streaks] = Thread.new { api_client.streaks rescue {} }
+      threads[:trading_overview] = api_thread({}) { api_client.overview }
+      threads[:trading_streaks] = api_thread({}) { api_client.streaks }
     end
 
     # Budget data
     if budget_api_token.present?
       threads[:budget_goals] = Thread.new {
-        result = budget_client.goals(status: "active") rescue []
+        result = api_fetch([]) { budget_client.goals(status: "active") }
         result.is_a?(Array) ? result : (result.is_a?(Hash) ? (result["goals"] || []) : [])
       }
-      threads[:debt_overview] = Thread.new { budget_client.debt_overview rescue {} }
-      threads[:budget_overview] = Thread.new { budget_client.budget_overview rescue {} }
+      threads[:debt_overview] = api_thread({}) { budget_client.debt_overview }
+      threads[:budget_overview] = api_thread({}) { budget_client.budget_overview }
     end
 
     # Notes data
     if notes_api_token.present?
-      threads[:notes_stats] = Thread.new { notes_client.stats rescue {} }
+      threads[:notes_stats] = api_thread({}) { notes_client.stats }
       threads[:notes_recent] = Thread.new {
-        result = notes_client.notes(per_page: 500) rescue []
+        result = api_fetch([]) { notes_client.notes(per_page: 500) }
         result.is_a?(Hash) ? (result["notes"] || []) : Array(result)
       }
     end

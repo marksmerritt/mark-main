@@ -6,7 +6,7 @@ module Budget
 
     def emergency_fund
       threads = {}
-      threads[:overview] = Thread.new { budget_client.budget_overview rescue {} }
+      threads[:overview] = api_thread({}) { budget_client.budget_overview }
       threads[:transactions] = Thread.new {
         result = budget_client.transactions(
           start_date: 6.months.ago.to_date.to_s,
@@ -16,14 +16,14 @@ module Budget
         result.is_a?(Hash) ? (result["transactions"] || []) : Array(result)
       }
       threads[:funds] = Thread.new {
-        result = budget_client.funds rescue []
+        result = api_fetch([]) { budget_client.funds }
         result.is_a?(Array) ? result : (result.is_a?(Hash) ? (result["funds"] || []) : [])
       }
       threads[:goals] = Thread.new {
-        result = budget_client.goals rescue []
+        result = api_fetch([]) { budget_client.goals }
         result.is_a?(Array) ? result : (result.is_a?(Hash) ? (result["goals"] || []) : [])
       }
-      threads[:recurring] = Thread.new { budget_client.recurring_summary rescue {} }
+      threads[:recurring] = api_thread({}) { budget_client.recurring_summary }
 
       @overview = threads[:overview].value || {}
       transactions = threads[:transactions].value
@@ -122,8 +122,8 @@ module Budget
 
     def debt_freedom
       threads = {}
-      threads[:debt] = Thread.new { budget_client.debt_overview rescue {} }
-      threads[:overview] = Thread.new { budget_client.budget_overview rescue {} }
+      threads[:debt] = api_thread({}) { budget_client.debt_overview }
+      threads[:overview] = api_thread({}) { budget_client.budget_overview }
       threads[:transactions] = Thread.new {
         result = budget_client.transactions(
           start_date: 6.months.ago.to_date.to_s,
@@ -239,7 +239,7 @@ module Budget
 
     def savings_projection
       threads = {}
-      threads[:overview] = Thread.new { budget_client.budget_overview rescue {} }
+      threads[:overview] = api_thread({}) { budget_client.budget_overview }
       threads[:transactions] = Thread.new {
         result = budget_client.transactions(
           start_date: 12.months.ago.to_date.to_s,
@@ -249,11 +249,11 @@ module Budget
         result.is_a?(Hash) ? (result["transactions"] || []) : Array(result)
       }
       threads[:funds] = Thread.new {
-        result = budget_client.funds rescue []
+        result = api_fetch([]) { budget_client.funds }
         result.is_a?(Array) ? result : (result.is_a?(Hash) ? (result["funds"] || []) : [])
       }
       threads[:goals] = Thread.new {
-        result = budget_client.goals rescue []
+        result = api_fetch([]) { budget_client.goals }
         result.is_a?(Array) ? result : (result.is_a?(Hash) ? (result["goals"] || []) : [])
       }
 
@@ -365,7 +365,7 @@ module Budget
 
     def wellness_scorecard
       threads = {}
-      threads[:overview] = Thread.new { budget_client.budget_overview rescue {} }
+      threads[:overview] = api_thread({}) { budget_client.budget_overview }
       threads[:transactions] = Thread.new {
         result = budget_client.transactions(
           start_date: 6.months.ago.to_date.to_s,
@@ -374,17 +374,17 @@ module Budget
         )
         result.is_a?(Hash) ? (result["transactions"] || []) : Array(result)
       }
-      threads[:net_worth] = Thread.new { budget_client.net_worth rescue {} }
-      threads[:debt] = Thread.new { budget_client.debt_overview rescue {} }
+      threads[:net_worth] = api_thread({}) { budget_client.net_worth }
+      threads[:debt] = api_thread({}) { budget_client.debt_overview }
       threads[:goals] = Thread.new {
-        result = budget_client.goals rescue []
+        result = api_fetch([]) { budget_client.goals }
         result.is_a?(Array) ? result : (result.is_a?(Hash) ? (result["goals"] || []) : [])
       }
       threads[:funds] = Thread.new {
-        result = budget_client.funds rescue []
+        result = api_fetch([]) { budget_client.funds }
         result.is_a?(Array) ? result : (result.is_a?(Hash) ? (result["funds"] || []) : [])
       }
-      threads[:recurring] = Thread.new { budget_client.recurring_summary rescue {} }
+      threads[:recurring] = api_thread({}) { budget_client.recurring_summary }
 
       @overview = threads[:overview].value || {}
       transactions = threads[:transactions].value
@@ -553,7 +553,7 @@ module Budget
 
     def recurring_analyzer
       threads = {}
-      threads[:recurring] = Thread.new { budget_client.recurring_summary rescue {} }
+      threads[:recurring] = api_thread({}) { budget_client.recurring_summary }
       threads[:transactions] = Thread.new {
         result = budget_client.transactions(
           start_date: 12.months.ago.to_date.to_s,
@@ -652,7 +652,7 @@ module Budget
     def goal_planner
       threads = {}
       threads[:goals] = Thread.new {
-        result = budget_client.goals rescue []
+        result = api_fetch([]) { budget_client.goals }
         result.is_a?(Array) ? result : (result.is_a?(Hash) ? (result["goals"] || []) : [])
       }
       threads[:transactions] = Thread.new {
@@ -664,7 +664,7 @@ module Budget
         result.is_a?(Hash) ? (result["transactions"] || []) : Array(result)
       }
       threads[:funds] = Thread.new {
-        result = budget_client.funds rescue []
+        result = api_fetch([]) { budget_client.funds }
         result.is_a?(Array) ? result : (result.is_a?(Hash) ? (result["funds"] || []) : [])
       }
 
@@ -742,7 +742,7 @@ module Budget
 
     def income_allocator
       threads = {}
-      threads[:overview] = Thread.new { budget_client.budget_overview rescue {} }
+      threads[:overview] = api_thread({}) { budget_client.budget_overview }
       threads[:transactions] = Thread.new {
         result = budget_client.transactions(
           start_date: 6.months.ago.to_date.to_s,
@@ -751,12 +751,12 @@ module Budget
         )
         result.is_a?(Hash) ? (result["transactions"] || []) : Array(result)
       }
-      threads[:debt] = Thread.new { budget_client.debt_overview rescue {} }
+      threads[:debt] = api_thread({}) { budget_client.debt_overview }
       threads[:goals] = Thread.new {
-        result = budget_client.goals rescue []
+        result = api_fetch([]) { budget_client.goals }
         result.is_a?(Array) ? result : (result.is_a?(Hash) ? (result["goals"] || []) : [])
       }
-      threads[:recurring] = Thread.new { budget_client.recurring_summary rescue {} }
+      threads[:recurring] = api_thread({}) { budget_client.recurring_summary }
 
       @overview = threads[:overview].value || {}
       transactions = threads[:transactions].value
@@ -1027,8 +1027,8 @@ module Budget
 
     def net_worth_forecast
       threads = {}
-      threads[:net_worth] = Thread.new { budget_client.net_worth rescue {} }
-      threads[:debt] = Thread.new { budget_client.debt_overview rescue {} }
+      threads[:net_worth] = api_thread({}) { budget_client.net_worth }
+      threads[:debt] = api_thread({}) { budget_client.debt_overview }
       threads[:transactions] = Thread.new {
         result = budget_client.transactions(
           start_date: 12.months.ago.to_date.to_s,
@@ -1038,10 +1038,10 @@ module Budget
         result.is_a?(Hash) ? (result["transactions"] || []) : Array(result)
       }
       threads[:goals] = Thread.new {
-        result = budget_client.goals rescue []
+        result = api_fetch([]) { budget_client.goals }
         result.is_a?(Array) ? result : (result.is_a?(Hash) ? (result["goals"] || []) : [])
       }
-      threads[:snapshots] = Thread.new { budget_client.net_worth_history rescue [] }
+      threads[:snapshots] = api_thread([]) { budget_client.net_worth_history }
 
       nw_result = threads[:net_worth].value || {}
       debt_result = threads[:debt].value || {}
@@ -1184,7 +1184,7 @@ module Budget
 
     def expense_forecast
       # Fetch transactions
-      result = budget_client.transactions(per_page: 1000) rescue nil
+      result = api_fetch(nil) { budget_client.transactions(per_page: 1000) }
       if result.is_a?(Hash)
         transactions = result["transactions"] || []
       else
@@ -1347,7 +1347,7 @@ module Budget
       # Budget variance forecast (compare to budget limits if available)
       @budget_variances = []
       begin
-        budget_result = budget_client.budgets rescue nil
+        budget_result = api_fetch(nil) { budget_client.budgets }
         if budget_result
           budgets_list = budget_result.is_a?(Hash) ? (budget_result["budgets"] || []) : Array(budget_result)
           current_budget = budgets_list.first
@@ -1380,7 +1380,7 @@ module Budget
 
     def bill_splitter
       # Fetch transactions
-      result = budget_client.transactions(per_page: 500) rescue nil
+      result = api_fetch(nil) { budget_client.transactions(per_page: 500) }
       if result.is_a?(Hash)
         transactions = result["transactions"] || []
       else
@@ -1671,15 +1671,15 @@ module Budget
       # Fetch data defensively
       threads = {}
       threads[:transactions] = Thread.new {
-        result = budget_client.transactions(per_page: 500) rescue {}
+        result = api_fetch({}) { budget_client.transactions(per_page: 500) }
         result.is_a?(Hash) ? (result["transactions"] || []) : Array(result)
       }
       threads[:funds] = Thread.new {
-        result = budget_client.funds rescue []
+        result = api_fetch([]) { budget_client.funds }
         result.is_a?(Array) ? result : (result.is_a?(Hash) ? (result["funds"] || []) : [])
       }
       threads[:goals] = Thread.new {
-        result = budget_client.goals rescue []
+        result = api_fetch([]) { budget_client.goals }
         result.is_a?(Array) ? result : (result.is_a?(Hash) ? (result["goals"] || []) : [])
       }
 
@@ -2012,7 +2012,7 @@ module Budget
       # Fetch transactions and recurring bills
       threads = {}
       threads[:transactions] = Thread.new {
-        result = budget_client.transactions(per_page: 1000) rescue nil
+        result = api_fetch(nil) { budget_client.transactions(per_page: 1000) }
         if result.is_a?(Hash)
           result["transactions"] || []
         else
@@ -2020,7 +2020,7 @@ module Budget
         end
       }
       threads[:recurring] = Thread.new {
-        result = budget_client.recurring rescue []
+        result = api_fetch([]) { budget_client.recurring }
         if result.is_a?(Array)
           result
         elsif result.is_a?(Hash)
@@ -2582,19 +2582,23 @@ module Budget
       # Fetch current year and prior year transactions in parallel
       threads = {}
       threads[:current] = Thread.new {
-        result = budget_client.transactions(
-          start_date: year_start.to_s,
-          end_date: year_end.to_s,
-          per_page: 2000
-        ) rescue {}
+        result = api_fetch({}) do
+          budget_client.transactions(
+            start_date: year_start.to_s,
+            end_date: year_end.to_s,
+            per_page: 2000
+          )
+        end
         result.is_a?(Hash) ? (result["transactions"] || []) : Array(result)
       }
       threads[:prior] = Thread.new {
-        result = budget_client.transactions(
-          start_date: prev_year_start.to_s,
-          end_date: prev_year_end.to_s,
-          per_page: 2000
-        ) rescue {}
+        result = api_fetch({}) do
+          budget_client.transactions(
+            start_date: prev_year_start.to_s,
+            end_date: prev_year_end.to_s,
+            per_page: 2000
+          )
+        end
         result.is_a?(Hash) ? (result["transactions"] || []) : Array(result)
       }
 
@@ -2720,7 +2724,7 @@ module Budget
     end
 
     def debt_visualizer
-      raw = budget_client.debt_accounts rescue []
+      raw = api_fetch([]) { budget_client.debt_accounts }
       accounts = if raw.is_a?(Array)
         raw
       elsif raw.is_a?(Hash)
@@ -2822,7 +2826,7 @@ module Budget
     end
 
     def lifestyle_inflation
-      result = budget_client.transactions(per_page: 2000) rescue nil
+      result = api_fetch(nil) { budget_client.transactions(per_page: 2000) }
       all_transactions = if result.is_a?(Hash)
         result["transactions"] || []
       elsif result.is_a?(Array)
@@ -3023,7 +3027,7 @@ module Budget
 
       threads = {}
       threads[:transactions] = Thread.new {
-        result = budget_client.transactions(per_page: 1000) rescue nil
+        result = api_fetch(nil) { budget_client.transactions(per_page: 1000) }
         if result.is_a?(Hash)
           result["transactions"] || []
         elsif result.is_a?(Array)
@@ -3033,11 +3037,11 @@ module Budget
         end
       }
       threads[:funds] = Thread.new {
-        result = budget_client.funds rescue []
+        result = api_fetch([]) { budget_client.funds }
         result.is_a?(Array) ? result : (result.is_a?(Hash) ? (result["funds"] || []) : [])
       }
       threads[:goals] = Thread.new {
-        result = budget_client.goals rescue []
+        result = api_fetch([]) { budget_client.goals }
         result.is_a?(Array) ? result : (result.is_a?(Hash) ? (result["goals"] || []) : [])
       }
 
@@ -3269,11 +3273,11 @@ module Budget
 
       threads = {}
       threads[:transactions] = Thread.new {
-        result = budget_client.transactions(per_page: 500) rescue {}
+        result = api_fetch({}) { budget_client.transactions(per_page: 500) }
         result.is_a?(Hash) ? (result["transactions"] || []) : Array(result)
       }
       threads[:budgets] = Thread.new {
-        result = budget_client.budgets rescue []
+        result = api_fetch([]) { budget_client.budgets }
         result.is_a?(Hash) ? (result["budgets"] || []) : Array(result)
       }
 
@@ -3399,7 +3403,7 @@ module Budget
     def net_worth_dashboard
       threads = {}
       threads[:transactions] = Thread.new {
-        result = budget_client.transactions(per_page: 500) rescue nil
+        result = api_fetch(nil) { budget_client.transactions(per_page: 500) }
         if result.is_a?(Hash)
           result["transactions"] || []
         else
@@ -3407,15 +3411,15 @@ module Budget
         end
       }
       threads[:funds] = Thread.new {
-        result = budget_client.funds rescue []
+        result = api_fetch([]) { budget_client.funds }
         result.is_a?(Array) ? result : (result.is_a?(Hash) ? (result["funds"] || []) : [])
       }
       threads[:goals] = Thread.new {
-        result = budget_client.goals rescue []
+        result = api_fetch([]) { budget_client.goals }
         result.is_a?(Array) ? result : (result.is_a?(Hash) ? (result["goals"] || []) : [])
       }
       threads[:debt_accounts] = Thread.new {
-        result = budget_client.debt_accounts rescue []
+        result = api_fetch([]) { budget_client.debt_accounts }
         if result.is_a?(Array)
           result
         elsif result.is_a?(Hash)
@@ -3571,7 +3575,7 @@ module Budget
       # Fetch data
       threads = {}
       threads[:transactions] = Thread.new {
-        result = budget_client.transactions(per_page: 1000) rescue nil
+        result = api_fetch(nil) { budget_client.transactions(per_page: 1000) }
         if result.is_a?(Hash)
           result["transactions"] || []
         else
@@ -3579,7 +3583,7 @@ module Budget
         end
       }
       threads[:recurring] = Thread.new {
-        result = budget_client.recurring rescue []
+        result = api_fetch([]) { budget_client.recurring }
         if result.is_a?(Array)
           result
         elsif result.is_a?(Hash)
@@ -3980,7 +3984,7 @@ module Budget
       # Fetch transactions and recurring bills
       threads = {}
       threads[:transactions] = Thread.new {
-        result = budget_client.transactions(per_page: 500) rescue nil
+        result = api_fetch(nil) { budget_client.transactions(per_page: 500) }
         if result.is_a?(Hash)
           result["transactions"] || []
         else
@@ -3988,7 +3992,7 @@ module Budget
         end
       }
       threads[:recurring] = Thread.new {
-        result = budget_client.recurring rescue []
+        result = api_fetch([]) { budget_client.recurring }
         if result.is_a?(Array)
           result
         elsif result.is_a?(Hash)
@@ -4183,7 +4187,7 @@ module Budget
       # Fetch transactions and budgets in parallel
       threads = {}
       threads[:transactions] = Thread.new {
-        result = budget_client.transactions(per_page: 1000) rescue nil
+        result = api_fetch(nil) { budget_client.transactions(per_page: 1000) }
         if result.is_a?(Hash)
           result["transactions"] || []
         else
@@ -4191,7 +4195,7 @@ module Budget
         end
       }
       threads[:budgets] = Thread.new {
-        result = budget_client.budgets rescue []
+        result = api_fetch([]) { budget_client.budgets }
         result.is_a?(Hash) ? (result["budgets"] || []) : Array(result)
       }
 
@@ -4385,7 +4389,7 @@ module Budget
       end
 
       @budgets = begin
-        result = budget_client.budgets rescue []
+        result = api_fetch([]) { budget_client.budgets }
         result.is_a?(Array) ? result : (result.is_a?(Hash) ? (result["budgets"] || result["data"] || []) : [])
       rescue => e
         Rails.logger.warn("Watchdog: budgets fetch failed: #{e.message}")
@@ -4393,7 +4397,7 @@ module Budget
       end
 
       @existing_alerts = begin
-        result = budget_client.alerts rescue []
+        result = api_fetch([]) { budget_client.alerts }
         result.is_a?(Array) ? result : (result.is_a?(Hash) ? (result["alerts"] || []) : [])
       rescue => e
         Rails.logger.warn("Watchdog: alerts fetch failed: #{e.message}")

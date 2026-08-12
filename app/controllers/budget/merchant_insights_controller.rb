@@ -8,8 +8,8 @@ module Budget
       @months = months
 
       threads = {}
-      threads[:transactions] = Thread.new { budget_client.transactions(months: months, per_page: 1000) rescue {} }
-      threads[:merchant_insights] = Thread.new { budget_client.merchant_insights(months: months) rescue {} }
+      threads[:transactions] = api_thread({}) { budget_client.transactions(months: months, per_page: 1000) }
+      threads[:merchant_insights] = api_thread({}) { budget_client.merchant_insights(months: months) }
 
       txn_result = threads[:transactions].value
       @transactions = if txn_result.is_a?(Hash)
