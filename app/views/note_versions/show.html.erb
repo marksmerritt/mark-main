@@ -24,7 +24,7 @@
       <% end %>
 
       <% if @version["content"].present? %>
-        <div class="text-content"><%= raw @version["content_html"].presence || simple_format(@version["content"]) %></div>
+        <div class="text-content"><%= rich_text(@version["content_html"]).presence || simple_format(@version["content"]) %></div>
       <% else %>
         <p class="empty-state">No content at this version.</p>
       <% end %>

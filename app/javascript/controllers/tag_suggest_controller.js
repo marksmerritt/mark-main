@@ -96,9 +96,9 @@ export default class extends Controller {
         Suggested:
       </span>
       ${available.map(tag => `
-        <button type="button" class="tag-suggest-btn" data-action="tag-suggest#apply" data-tag-id="${tag.id}"
-                ${tag.color ? `style="border-color: ${tag.color};"` : ""}>
-          ${tag.name}
+        <button type="button" class="tag-suggest-btn" data-action="tag-suggest#apply" data-tag-id="${this.escapeHtml(tag.id)}"
+                ${tag.color ? `style="border-color: ${this.escapeHtml(tag.color)};"` : ""}>
+          ${this.escapeHtml(tag.name)}
         </button>
       `).join("")}
     `
@@ -128,5 +128,11 @@ export default class extends Controller {
   }
   symbolValue() {
     return this.hasSymbolTarget ? this.symbolTarget.value?.toUpperCase() : ""
+  }
+
+  escapeHtml(text) {
+    const div = document.createElement("div")
+    div.textContent = text == null ? "" : text
+    return div.innerHTML
   }
 }

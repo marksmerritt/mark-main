@@ -1,4 +1,27 @@
 module ApplicationHelper
+  # Tags and attributes allowed in note HTML rendered by the Notes API.
+  # Covers the output of its markdown renderer without permitting script,
+  # style, iframe, form or event-handler attributes.
+  RICH_TEXT_TAGS = %w[
+    p br hr div span blockquote pre code kbd samp var
+    h1 h2 h3 h4 h5 h6
+    strong b em i u s del ins mark sub sup small
+    ul ol li dl dt dd
+    table thead tbody tfoot tr th td caption colgroup col
+    a img figure figcaption details summary abbr cite q time
+  ].freeze
+
+  RICH_TEXT_ATTRIBUTES = %w[
+    href src alt title class id name lang dir
+    colspan rowspan scope start reversed type value datetime cite
+    width height loading rel
+  ].freeze
+
+  # Sanitizes HTML that originates from an API response before rendering it.
+  def rich_text(html)
+    sanitize html, tags: RICH_TEXT_TAGS, attributes: RICH_TEXT_ATTRIBUTES
+  end
+
   def pnl_class(value)
     value.to_f >= 0 ? "positive" : "negative"
   end

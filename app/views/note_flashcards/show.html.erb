@@ -199,7 +199,7 @@
 
 <%# Flashcard data and JS %>
 <script>
-  var ALL_FLASHCARDS = <%= raw @flashcards.to_json %>;
+  var ALL_FLASHCARDS = <%= raw json_escape(@flashcards.to_json) %>;
   var currentCards = ALL_FLASHCARDS.slice();
   var currentIndex = 0;
   var isFlipped = false;
