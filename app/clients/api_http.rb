@@ -19,6 +19,8 @@ module ApiHttp
     Net::WriteTimeout
   ].freeze
 
+  IDEMPOTENT_METHODS = %w[GET HEAD OPTIONS].freeze
+
   def self.included(base)
     base.extend(ClassMethods)
   end
@@ -116,15 +118,27 @@ module ApiHttp
 
   private
 
+  # A dropped keep-alive connection may have delivered the request already, so
+  # only idempotent methods are safe to replay.
+  def replayable?(request)
+    IDEMPOTENT_METHODS.include?(request.method)
+  end
+
   def perform(uri, request)
     self.class.execute(uri, request)
-  rescue IOError, Errno::EPIPE
-    self.class.execute(uri, request) # retry once with a fresh connection
+  rescue IOError, Errno::EPIPE => e
+    return self.class.execute(uri, request) if replayable?(request)
+
+    self.class.log_failure(uri, request, e)
+    { "error" => "connection_failed", "message" => "#{self.class.api_service_name} closed the connection; the request may not have completed" }
   end
 
   def perform_raw(uri, request)
     self.class.execute_raw(uri, request)
-  rescue IOError, Errno::EPIPE
-    self.class.execute_raw(uri, request) # retry once with a fresh connection
+  rescue IOError, Errno::EPIPE => e
+    raise ApiError.new("#{self.class.api_service_name} closed the connection", service: self.class.api_service_name) unless replayable?(request)
+
+    self.class.log_failure(uri, request, e)
+    self.class.execute_raw(uri, request)
   end
 end

@@ -38,6 +38,7 @@ module Budget
       else
         @challenge = challenge_params
         @presets = api_fetch([]) { budget_client.challenge_presets }
+        @presets = [] unless @presets.is_a?(Array)
         @errors = result["errors"] || [result["message"]]
         render :new, status: :unprocessable_entity
       end
