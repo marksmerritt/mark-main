@@ -114,8 +114,12 @@ class TradesController < ApplicationController
   end
 
   def destroy
-    api_client.delete_trade(params[:id])
-    redirect_to trades_path, notice: "Trade deleted successfully."
+    result = api_client.delete_trade(params[:id])
+    if api_error?(result)
+      redirect_to trades_path, alert: api_error_message(result)
+    else
+      redirect_to trades_path, notice: "Trade deleted successfully."
+    end
   end
 
   def bulk_tag
@@ -166,8 +170,12 @@ class TradesController < ApplicationController
   end
 
   def destroy_screenshot
-    api_client.delete_screenshot(params[:trade_id], params[:id])
-    redirect_to trade_path(params[:trade_id]), notice: "Screenshot removed."
+    result = api_client.delete_screenshot(params[:trade_id], params[:id])
+    if api_error?(result)
+      redirect_to trade_path(params[:trade_id]), alert: api_error_message(result)
+    else
+      redirect_to trade_path(params[:trade_id]), notice: "Screenshot removed."
+    end
   end
 
   def import_wizard

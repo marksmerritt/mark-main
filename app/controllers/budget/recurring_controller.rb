@@ -48,13 +48,21 @@ module Budget
     end
 
     def destroy
-      budget_client.delete_recurring_transaction(params[:id])
-      redirect_to budget_recurring_index_path, notice: "Deleted."
+      result = budget_client.delete_recurring_transaction(params[:id])
+      if api_error?(result)
+        redirect_to budget_recurring_index_path, alert: api_error_message(result)
+      else
+        redirect_to budget_recurring_index_path, notice: "Deleted."
+      end
     end
 
     def skip
-      budget_client.skip_recurring(params[:id])
-      redirect_to budget_recurring_index_path, notice: "Due date advanced."
+      result = budget_client.skip_recurring(params[:id])
+      if api_error?(result)
+        redirect_to budget_recurring_index_path, alert: api_error_message(result)
+      else
+        redirect_to budget_recurring_index_path, notice: "Due date advanced."
+      end
     end
 
     def auto_process

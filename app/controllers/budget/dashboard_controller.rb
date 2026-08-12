@@ -77,7 +77,7 @@ module Budget
       threads[:funds] = Thread.new { budget_client.funds }
       threads[:goals] = Thread.new { budget_client.goals }
       threads[:challenges] = Thread.new { budget_client.savings_challenges }
-      threads[:net_worth] = Thread.new { budget_client.net_worth rescue {} }
+      threads[:net_worth] = api_thread({}) { budget_client.net_worth }
 
       fund_result = threads[:funds].value
       @funds = fund_result.is_a?(Array) ? fund_result : (fund_result.is_a?(Hash) ? (fund_result["funds"] || []) : [])
@@ -208,18 +208,20 @@ module Budget
       threads[:net_worth] = Thread.new { budget_client.net_worth }
       threads[:funds] = Thread.new { budget_client.funds(status: "active") }
       threads[:trends] = Thread.new { budget_client.spending_trends(months: 6) }
-      threads[:nw_timeline] = Thread.new { budget_client.net_worth_timeline rescue [] }
+      threads[:nw_timeline] = api_thread([]) { budget_client.net_worth_timeline }
       threads[:recurring_items] = Thread.new { budget_client.recurring_transactions(active: "true") }
       threads[:categories] = Thread.new { budget_client.spending_by_category(month: Date.current.month, year: Date.current.year) }
       threads[:forecast] = Thread.new { budget_client.forecast(month: Date.current.month, year: Date.current.year) }
       threads[:alerts] = Thread.new { budget_client.alerts(unread: true) }
       threads[:recent_txns] = Thread.new {
-        budget_client.transactions(
-          start_date: (Date.current - 90.days).to_s,
-          end_date: Date.current.to_s,
-          per_page: 500,
-          transaction_type: "expense"
-        ) rescue {}
+        api_fetch({}) do
+          budget_client.transactions(
+            start_date: (Date.current - 90.days).to_s,
+            end_date: Date.current.to_s,
+            per_page: 500,
+            transaction_type: "expense"
+          )
+        end
       }
 
       @overview = threads[:overview].value

@@ -10,7 +10,7 @@ class TradingChallengesController < ApplicationController
     threads = {}
     threads[:trades] = Thread.new { api_client.trades(per_page: 1000, status: "closed") }
     threads[:journal] = Thread.new { api_client.journal_entries(per_page: 1000) }
-    threads[:streaks] = Thread.new { api_client.streaks rescue {} }
+    threads[:streaks] = api_thread({}) { api_client.streaks }
 
     trade_result = threads[:trades].value
     @trades = trade_result.is_a?(Hash) ? (trade_result["trades"] || []) : Array(trade_result)

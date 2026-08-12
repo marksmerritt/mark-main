@@ -7,6 +7,47 @@ module ApiConnected
 
   private
 
+  # -- Error handling helpers --
+
+  # The API clients return a hash with an "error" key instead of raising for
+  # JSON endpoints, so mutations must check the response before reporting
+  # success to the user.
+  def api_error?(result)
+    return true if result.nil?
+    return false unless result.is_a?(Hash)
+
+    result["error"].present? || result["errors"].present?
+  end
+
+  def api_error_message(result, fallback = "The request could not be completed.")
+    return fallback unless result.is_a?(Hash)
+
+    message = result["errors"].presence || result["message"].presence || result["error"].presence
+    message = message.values.flatten.join(", ") if message.is_a?(Hash)
+    message = message.join(", ") if message.is_a?(Array)
+    message.to_s.presence || fallback
+  end
+
+  # Performs an API call, logging the failure and returning `default` so a
+  # dashboard still renders with partial data rather than the error
+  # disappearing without a trace.
+  def api_fetch(default = nil, label: nil)
+    yield
+  rescue StandardError => e
+    Rails.logger.error("[#{label || api_context}] API call failed: #{e.class}: #{e.message}")
+    default
+  end
+
+  # Same as #api_fetch, in a background thread.
+  def api_thread(default = nil, label: nil)
+    context = label || api_context
+    Thread.new { api_fetch(default, label: context) { yield } }
+  end
+
+  def api_context
+    "#{controller_name}##{action_name}"
+  end
+
   # -- Trading Journal API --
 
   def api_client
@@ -22,7 +63,10 @@ module ApiConnected
   end
 
   def cached_tags
-    @cached_tags ||= api_client.tags
+    @cached_tags ||= begin
+      result = api_client.tags
+      result.is_a?(Array) ? result : []
+    end
   end
 
   # -- Notes API --
@@ -66,7 +110,8 @@ module ApiConnected
     else
       0
     end
-  rescue
+  rescue StandardError => e
+    Rails.logger.error("[unread_alerts_count] #{e.class}: #{e.message}")
     @unread_alerts_count = 0
   end
 end

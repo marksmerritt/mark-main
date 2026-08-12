@@ -7,7 +7,7 @@ class TradingGradesController < ApplicationController
     threads = {}
     threads[:trades] = Thread.new { api_client.trades(per_page: 2000, status: "closed") }
     threads[:overview] = Thread.new { api_client.overview }
-    threads[:streaks] = Thread.new { api_client.streaks rescue {} }
+    threads[:streaks] = api_thread({}) { api_client.streaks }
 
     trade_result = threads[:trades].value
     @trades = trade_result.is_a?(Hash) ? (trade_result["trades"] || []) : Array(trade_result)

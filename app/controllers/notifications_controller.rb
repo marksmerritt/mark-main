@@ -4,17 +4,17 @@ class NotificationsController < ApplicationController
     threads = {}
 
     if budget_api_token.present?
-      threads[:alerts] = Thread.new { budget_client.alerts(status: "unread") rescue {} }
-      threads[:recurring] = Thread.new { budget_client.recurring_summary rescue {} }
+      threads[:alerts] = api_thread({}) { budget_client.alerts(status: "unread") }
+      threads[:recurring] = api_thread({}) { budget_client.recurring_summary }
     end
 
     if api_token.present?
-      threads[:review] = Thread.new { api_client.review_queue rescue {} }
-      threads[:streaks] = Thread.new { api_client.streaks rescue {} }
+      threads[:review] = api_thread({}) { api_client.review_queue }
+      threads[:streaks] = api_thread({}) { api_client.streaks }
     end
 
     if notes_api_token.present?
-      threads[:reminders] = Thread.new { notes_client.reminders_due_today rescue [] }
+      threads[:reminders] = api_thread([]) { notes_client.reminders_due_today }
     end
 
     # Budget alerts

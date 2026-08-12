@@ -4,7 +4,7 @@ class NoteTagsController < ApplicationController
   def index
     threads = {}
     threads[:tags] = Thread.new { notes_client.tags }
-    threads[:stats] = Thread.new { notes_client.stats_by_tag rescue [] }
+    threads[:stats] = api_thread([]) { notes_client.stats_by_tag }
 
     tags_result = threads[:tags].value
     @tags = tags_result.is_a?(Hash) ? (tags_result["tags"] || tags_result) : (tags_result.is_a?(Array) ? tags_result : [])
@@ -31,8 +31,12 @@ class NoteTagsController < ApplicationController
   end
 
   def destroy
-    notes_client.delete_tag(params[:id])
-    redirect_to note_tags_path, notice: "Tag deleted."
+    result = notes_client.delete_tag(params[:id])
+    if api_error?(result)
+      redirect_to note_tags_path, alert: api_error_message(result)
+    else
+      redirect_to note_tags_path, notice: "Tag deleted."
+    end
   end
 
   private

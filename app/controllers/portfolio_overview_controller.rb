@@ -6,32 +6,32 @@ class PortfolioOverviewController < ApplicationController
 
     # Trading API calls
     if api_token.present?
-      threads[:trading_overview] = Thread.new { api_client.overview rescue {} }
-      threads[:equity_curve] = Thread.new { api_client.equity_curve rescue {} }
+      threads[:trading_overview] = api_thread({}) { api_client.overview }
+      threads[:equity_curve] = api_thread({}) { api_client.equity_curve }
       threads[:recent_trades] = Thread.new {
-        result = api_client.trades(per_page: 20) rescue {}
+        result = api_fetch({}) { api_client.trades(per_page: 20) }
         result.is_a?(Hash) ? (result["trades"] || []) : Array(result)
       }
       threads[:open_trades] = Thread.new {
-        result = api_client.trades(status: "open") rescue {}
+        result = api_fetch({}) { api_client.trades(status: "open") }
         result.is_a?(Hash) ? (result["trades"] || []) : Array(result)
       }
     end
 
     # Budget API calls
     if budget_api_token.present?
-      threads[:budget_overview] = Thread.new { budget_client.budget_overview rescue {} }
-      threads[:net_worth] = Thread.new { budget_client.net_worth rescue {} }
-      threads[:spending_trends] = Thread.new { budget_client.spending_trends(months: 6) rescue [] }
+      threads[:budget_overview] = api_thread({}) { budget_client.budget_overview }
+      threads[:net_worth] = api_thread({}) { budget_client.net_worth }
+      threads[:spending_trends] = api_thread([]) { budget_client.spending_trends(months: 6) }
       threads[:goals] = Thread.new {
-        result = budget_client.goals rescue []
+        result = api_fetch([]) { budget_client.goals }
         result.is_a?(Array) ? result : (result.is_a?(Hash) ? (result["goals"] || []) : [])
       }
     end
 
     # Notes API calls
     if notes_api_token.present?
-      threads[:notes_stats] = Thread.new { notes_client.stats rescue {} }
+      threads[:notes_stats] = api_thread({}) { notes_client.stats }
     end
 
     # Collect results

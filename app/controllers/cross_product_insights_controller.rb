@@ -5,17 +5,17 @@ class CrossProductInsightsController < ApplicationController
     threads = {}
 
     if api_token.present?
-      threads[:trades] = Thread.new { api_client.trades(per_page: 500) rescue {} }
-      threads[:journal] = Thread.new { api_client.journal_entries(per_page: 200) rescue {} }
-      threads[:stats] = Thread.new { api_client.overview rescue {} }
+      threads[:trades] = api_thread({}) { api_client.trades(per_page: 500) }
+      threads[:journal] = api_thread({}) { api_client.journal_entries(per_page: 200) }
+      threads[:stats] = api_thread({}) { api_client.overview }
     end
 
     if notes_api_token.present?
-      threads[:notes] = Thread.new { notes_client.notes(per_page: 500) rescue {} }
+      threads[:notes] = api_thread({}) { notes_client.notes(per_page: 500) }
     end
 
     if budget_api_token.present?
-      threads[:transactions] = Thread.new { budget_client.transactions(per_page: 500) rescue {} }
+      threads[:transactions] = api_thread({}) { budget_client.transactions(per_page: 500) }
     end
 
     trades_result = threads[:trades]&.value || {}

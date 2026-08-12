@@ -5,8 +5,8 @@ class MoodPerformanceController < ApplicationController
 
   def show
     threads = {}
-    threads[:trades] = Thread.new { api_client.trades(per_page: 500) rescue {} }
-    threads[:journal] = Thread.new { api_client.journal_entries(per_page: 500) rescue {} }
+    threads[:trades] = api_thread({}) { api_client.trades(per_page: 500) }
+    threads[:journal] = api_thread({}) { api_client.journal_entries(per_page: 500) }
 
     trades_result = threads[:trades].value
     @trades = trades_result.is_a?(Hash) ? (trades_result["trades"] || []) : Array(trades_result)

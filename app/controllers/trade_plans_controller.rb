@@ -97,8 +97,12 @@ class TradePlansController < ApplicationController
   end
 
   def destroy
-    api_client.delete_trade_plan(params[:id])
-    redirect_to trade_plans_path, notice: "Trade plan deleted successfully."
+    result = api_client.delete_trade_plan(params[:id])
+    if api_error?(result)
+      redirect_to trade_plans_path, alert: api_error_message(result)
+    else
+      redirect_to trade_plans_path, notice: "Trade plan deleted successfully."
+    end
   end
 
   def execute

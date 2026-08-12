@@ -8,37 +8,37 @@ class SmartAlertsController < ApplicationController
 
     # Parallel fetch from all APIs
     if api_token.present?
-      threads[:overview] = Thread.new { api_client.overview rescue {} }
-      threads[:streaks] = Thread.new { api_client.streaks rescue {} }
+      threads[:overview] = api_thread({}) { api_client.overview }
+      threads[:streaks] = api_thread({}) { api_client.streaks }
       threads[:recent_trades] = Thread.new {
-        result = api_client.trades(per_page: 30, status: "closed") rescue {}
+        result = api_fetch({}) { api_client.trades(per_page: 30, status: "closed") }
         result.is_a?(Hash) ? (result["trades"] || []) : Array(result)
       }
       threads[:open_trades] = Thread.new {
-        result = api_client.trades(status: "open", per_page: 50) rescue {}
+        result = api_fetch({}) { api_client.trades(status: "open", per_page: 50) }
         result.is_a?(Hash) ? (result["trades"] || []) : Array(result)
       }
     end
 
     if budget_api_token.present?
-      threads[:budget] = Thread.new { budget_client.budget_overview rescue {} }
+      threads[:budget] = api_thread({}) { budget_client.budget_overview }
       threads[:budget_alerts] = Thread.new {
-        result = budget_client.alerts(status: "unread") rescue {}
+        result = api_fetch({}) { budget_client.alerts(status: "unread") }
         result.is_a?(Hash) ? (result["alerts"] || []) : []
       }
       threads[:recent_transactions] = Thread.new {
-        result = budget_client.transactions(per_page: 30) rescue {}
+        result = api_fetch({}) { budget_client.transactions(per_page: 30) }
         result.is_a?(Hash) ? (result["transactions"] || []) : Array(result)
       }
       threads[:goals] = Thread.new {
-        result = budget_client.goals(status: "active") rescue []
+        result = api_fetch([]) { budget_client.goals(status: "active") }
         result.is_a?(Array) ? result : (result.is_a?(Hash) ? (result["goals"] || []) : [])
       }
-      threads[:recurring] = Thread.new { budget_client.recurring_summary rescue {} }
+      threads[:recurring] = api_thread({}) { budget_client.recurring_summary }
     end
 
     if notes_api_token.present?
-      threads[:notes_stats] = Thread.new { notes_client.stats rescue {} }
+      threads[:notes_stats] = api_thread({}) { notes_client.stats }
     end
 
     # Collect results

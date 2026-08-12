@@ -20,13 +20,21 @@ module Budget
     end
 
     def acknowledge
-      budget_client.acknowledge_alert(params[:id])
-      redirect_to budget_alerts_path, notice: "Alert acknowledged."
+      result = budget_client.acknowledge_alert(params[:id])
+      if api_error?(result)
+        redirect_to budget_alerts_path, alert: api_error_message(result)
+      else
+        redirect_to budget_alerts_path, notice: "Alert acknowledged."
+      end
     end
 
     def destroy
-      budget_client.delete_alert(params[:id])
-      redirect_to budget_alerts_path, notice: "Alert dismissed."
+      result = budget_client.delete_alert(params[:id])
+      if api_error?(result)
+        redirect_to budget_alerts_path, alert: api_error_message(result)
+      else
+        redirect_to budget_alerts_path, notice: "Alert dismissed."
+      end
     end
 
     def clear

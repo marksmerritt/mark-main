@@ -72,8 +72,12 @@ class PlaybooksController < ApplicationController
   end
 
   def destroy
-    api_client.delete_playbook(params[:id])
-    redirect_to playbooks_path, notice: "Playbook deleted."
+    result = api_client.delete_playbook(params[:id])
+    if api_error?(result)
+      redirect_to playbooks_path, alert: api_error_message(result)
+    else
+      redirect_to playbooks_path, notice: "Playbook deleted."
+    end
   end
 
   private

@@ -28,7 +28,7 @@ class PositionCalculatorController < ApplicationController
   end
 
   def load_risk_profile
-    @risk_profile = api_client.risk_analysis rescue nil
-    @stats = api_client.overview rescue nil
+    @risk_profile = api_fetch(nil) { api_client.risk_analysis }
+    @stats = api_fetch(nil) { api_client.overview }
   end
 end

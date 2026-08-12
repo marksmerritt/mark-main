@@ -1774,7 +1774,7 @@ class ReportsController < ApplicationController
 
   def playbook_performance
     threads = {}
-    threads[:playbooks] = Thread.new { api_client.playbooks rescue [] }
+    threads[:playbooks] = api_thread([]) { api_client.playbooks }
     threads[:trades] = Thread.new {
       result = api_client.trades(status: "closed", per_page: 500)
       result.is_a?(Hash) ? (result["trades"] || []) : (result || [])

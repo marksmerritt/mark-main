@@ -4,7 +4,7 @@ class WritingGoalsController < ApplicationController
   include ActionView::Helpers::NumberHelper
 
   def show
-    notes_result = notes_client.notes(per_page: 1000) rescue []
+    notes_result = api_fetch([]) { notes_client.notes(per_page: 1000) }
     @notes = notes_result.is_a?(Hash) ? (notes_result["notes"] || []) : Array(notes_result)
     @notes = @notes.select { |n| n.is_a?(Hash) }
 

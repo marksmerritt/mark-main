@@ -49,8 +49,12 @@ module Budget
     end
 
     def destroy
-      budget_client.delete_budget(params[:id])
-      redirect_to budget_budgets_path, notice: "Budget deleted."
+      result = budget_client.delete_budget(params[:id])
+      if api_error?(result)
+        redirect_to budget_budgets_path, alert: api_error_message(result)
+      else
+        redirect_to budget_budgets_path, notice: "Budget deleted."
+      end
     end
 
     def copy

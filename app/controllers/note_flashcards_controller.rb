@@ -4,7 +4,7 @@ class NoteFlashcardsController < ApplicationController
   def show
     threads = {}
     threads[:notes] = Thread.new { notes_client.notes(per_page: 500) }
-    threads[:notebooks] = Thread.new { notes_client.notebooks rescue [] }
+    threads[:notebooks] = api_thread([]) { notes_client.notebooks }
 
     notes_result = threads[:notes].value
     @notes = notes_result.is_a?(Hash) ? (notes_result["notes"] || []) : Array(notes_result)

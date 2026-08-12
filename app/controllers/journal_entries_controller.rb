@@ -6,7 +6,7 @@ class JournalEntriesController < ApplicationController
 
     threads = {}
     threads[:entries] = Thread.new { api_client.journal_entries(filter_params) }
-    threads[:mood] = Thread.new { api_client.mood_analytics(filter_params.except("page")) rescue {} }
+    threads[:mood] = api_thread({}) { api_client.mood_analytics(filter_params.except("page")) }
 
     result = threads[:entries].value
     @journal_entries = result["journal_entries"] || result
@@ -54,8 +54,12 @@ class JournalEntriesController < ApplicationController
   end
 
   def destroy
-    api_client.delete_journal_entry(params[:id])
-    redirect_to journal_entries_path, notice: "Journal entry deleted successfully."
+    result = api_client.delete_journal_entry(params[:id])
+    if api_error?(result)
+      redirect_to journal_entries_path, alert: api_error_message(result)
+    else
+      redirect_to journal_entries_path, notice: "Journal entry deleted successfully."
+    end
   end
 
   def calendar
@@ -93,10 +97,10 @@ class JournalEntriesController < ApplicationController
   def load_smart_context
     threads = {}
     threads[:today] = Thread.new {
-      api_client.trades(start_date: Date.current.to_s, end_date: (Date.current + 1).to_s, per_page: 50) rescue {}
+      api_fetch({}) { api_client.trades(start_date: Date.current.to_s, end_date: (Date.current + 1).to_s, per_page: 50) }
     }
-    threads[:stats] = Thread.new { api_client.overview rescue {} }
-    threads[:streaks] = Thread.new { api_client.streaks rescue {} }
+    threads[:stats] = api_thread({}) { api_client.overview }
+    threads[:streaks] = api_thread({}) { api_client.streaks }
 
     today_result = threads[:today].value
     today_trades = today_result.is_a?(Hash) ? (today_result["trades"] || []) : (today_result || [])

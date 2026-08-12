@@ -22,8 +22,8 @@ class RiskDashboardController < ApplicationController
       result = api_client.trades(status: "closed", per_page: 500)
       result.is_a?(Hash) ? (result["trades"] || []) : Array(result)
     }
-    threads[:overview] = Thread.new { api_client.overview rescue {} }
-    threads[:streaks] = Thread.new { api_client.streaks rescue {} }
+    threads[:overview] = api_thread({}) { api_client.overview }
+    threads[:streaks] = api_thread({}) { api_client.streaks }
 
     @open_trades = threads[:open].value
     @recent_trades = threads[:recent].value

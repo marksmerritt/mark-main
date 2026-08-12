@@ -5,7 +5,7 @@ class MilestonesController < ApplicationController
     threads = {}
     threads[:trades] = Thread.new { api_client.trades(per_page: 500, status: "closed") }
     threads[:overview] = Thread.new { api_client.overview }
-    threads[:streaks] = Thread.new { api_client.streaks rescue {} }
+    threads[:streaks] = api_thread({}) { api_client.streaks }
 
     result = threads[:trades].value
     trades = result.is_a?(Hash) ? (result["trades"] || []) : (result || [])

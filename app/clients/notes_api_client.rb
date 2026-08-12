@@ -1,7 +1,10 @@
 require "net/http"
 
 class NotesApiClient
+  include ApiHttp
+
   BASE_URL = ENV.fetch("NOTES_API_URL", "http://localhost:3002")
+  api_service name: "Notes API", thread_key: :notes_api_http
 
   def initialize(token)
     @token = token
@@ -135,8 +138,7 @@ class NotesApiClient
     uri.query = URI.encode_www_form(params) if params.any?
     request = Net::HTTP::Get.new(uri)
     request["Authorization"] = "Bearer #{@token}"
-    response = self.class.connection.request(request)
-    response.body
+    perform_raw(uri, request)
   end
 
   def post(path, body)
@@ -169,47 +171,5 @@ class NotesApiClient
     request = Net::HTTP::Delete.new(uri)
     request["Authorization"] = "Bearer #{@token}"
     perform(uri, request)
-  end
-
-  def perform(uri, request)
-    self.class.execute(uri, request)
-  rescue IOError, Errno::EPIPE
-    self.class.execute(uri, request)  # retry once with fresh connection
-  end
-
-  def self.connection
-    Thread.current[:notes_api_http] ||= begin
-      uri = URI(BASE_URL)
-      http = Net::HTTP.new(uri.host, uri.port)
-      http.use_ssl = uri.scheme == "https"
-      http.open_timeout = 5
-      http.read_timeout = 10
-      http.keep_alive_timeout = 30
-      http.start
-      http
-    end
-  end
-
-  def self.execute(uri, request)
-    response = connection.request(request)
-    parse_response(response)
-  rescue IOError, Errno::EPIPE
-    Thread.current[:notes_api_http] = nil
-    raise
-  rescue Errno::ECONNREFUSED, Net::OpenTimeout, Net::ReadTimeout
-    Thread.current[:notes_api_http] = nil
-    { "error" => "connection_failed", "message" => "Notes API is not reachable" }
-  end
-
-  def self.parse_response(response)
-    case response
-    when Net::HTTPNoContent
-      { "success" => true }
-    when Net::HTTPSuccess
-      JSON.parse(response.body)
-    else
-      body = begin JSON.parse(response.body) rescue response.body end
-      { "error" => response.code, "message" => body }
-    end
   end
 end

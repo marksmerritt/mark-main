@@ -6,7 +6,7 @@ class TradeChecklistController < ApplicationController
   def show
     threads = {}
     threads[:trades] = Thread.new { api_client.trades(per_page: 200) }
-    threads[:journal] = Thread.new { api_client.journal_entries(per_page: 50) rescue [] }
+    threads[:journal] = api_thread([]) { api_client.journal_entries(per_page: 50) }
 
     trade_result = threads[:trades].value
     @trades = trade_result.is_a?(Hash) ? (trade_result["trades"] || []) : Array(trade_result)

@@ -21,8 +21,12 @@ module Budget
     end
 
     def destroy
-      budget_client.delete_budget_category(params[:budget_id], params[:id])
-      redirect_to budget_budget_path(params[:budget_id]), notice: "Category deleted."
+      result = budget_client.delete_budget_category(params[:budget_id], params[:id])
+      if api_error?(result)
+        redirect_to budget_budget_path(params[:budget_id]), alert: api_error_message(result)
+      else
+        redirect_to budget_budget_path(params[:budget_id]), notice: "Category deleted."
+      end
     end
 
     private

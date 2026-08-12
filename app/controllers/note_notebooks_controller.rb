@@ -44,8 +44,12 @@ class NoteNotebooksController < ApplicationController
   end
 
   def destroy
-    notes_client.delete_notebook(params[:id])
-    redirect_to note_notebooks_path, notice: "Notebook deleted successfully."
+    result = notes_client.delete_notebook(params[:id])
+    if api_error?(result)
+      redirect_to note_notebooks_path, alert: api_error_message(result)
+    else
+      redirect_to note_notebooks_path, notice: "Notebook deleted successfully."
+    end
   end
 
   private

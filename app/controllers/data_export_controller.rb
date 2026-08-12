@@ -1,11 +1,11 @@
 class DataExportController < ApplicationController
   def index
     threads = {}
-    threads[:trades] = Thread.new { api_client.trades(per_page: 1) rescue {} }
-    threads[:journal] = Thread.new { api_client.journal_entries(per_page: 1) rescue {} }
-    threads[:notes] = Thread.new { notes_client.stats rescue {} }
-    threads[:playbooks] = Thread.new { api_client.playbooks rescue [] }
-    threads[:budget] = Thread.new { budget_client.budget_overview rescue {} }
+    threads[:trades] = api_thread({}) { api_client.trades(per_page: 1) }
+    threads[:journal] = api_thread({}) { api_client.journal_entries(per_page: 1) }
+    threads[:notes] = api_thread({}) { notes_client.stats }
+    threads[:playbooks] = api_thread([]) { api_client.playbooks }
+    threads[:budget] = api_thread({}) { budget_client.budget_overview }
 
     trades_result = threads[:trades].value
     @trades_count = trades_result.is_a?(Hash) ? (trades_result.dig("meta", "total_count") || trades_result["total_count"] || 0) : 0
@@ -84,8 +84,8 @@ class DataExportController < ApplicationController
       )
       result.is_a?(Hash) ? (result["trades"] || []) : Array(result)
     }
-    threads[:overview] = Thread.new { api_client.overview rescue {} }
-    threads[:streaks] = Thread.new { api_client.streaks rescue {} }
+    threads[:overview] = api_thread({}) { api_client.overview }
+    threads[:streaks] = api_thread({}) { api_client.streaks }
 
     @trades = threads[:trades].value
     @overview = threads[:overview].value || {}
