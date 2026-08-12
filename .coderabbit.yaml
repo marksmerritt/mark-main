@@ -1,0 +1,68 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit configuration — https://docs.coderabbit.ai/reference/yaml-template
+# Tuned for this Rails 7.2 / Ruby 3.2 app (Minitest, Brakeman, rubocop-rails-omakase).
+language: en-US
+tone_instructions: "Be concise and direct. Prioritize correctness, security, and idiomatic Rails over style nits."
+early_access: false
+
+reviews:
+  profile: chill            # "chill" = fewer nitpicks; switch to "assertive" if you want more.
+  request_changes_workflow: false
+  high_level_summary: true
+  poem: false
+  review_status: true
+  collapse_walkthrough: false
+  auto_review:
+    enabled: true
+    auto_incremental_review: true   # re-review on each push to an open PR
+    drafts: false                   # skip draft PRs
+    base_branches:
+      - main
+  path_filters:
+    - "!db/schema.rb"
+    - "!**/*.min.js"
+    - "!vendor/**"
+    - "!log/**"
+    - "!tmp/**"
+    - "!storage/**"
+    - "!public/assets/**"
+  path_instructions:
+    - path: "app/models/**"
+      instructions: >-
+        Check for N+1 queries, missing validations, missing DB indexes on foreign
+        keys, and mass-assignment safety. Prefer scopes over class methods that
+        return relations.
+    - path: "app/controllers/**"
+      instructions: >-
+        Verify strong params, authorization checks, and that actions do not leak
+        records across users. Flag fat controllers that belong in models/services.
+    - path: "app/views/**"
+      instructions: >-
+        Flag unescaped output / raw HTML (XSS risk) and N+1 rendering. Prefer
+        partials and helpers over inline logic.
+    - path: "test/**"
+      instructions: >-
+        Ensure new behavior has coverage. Check edge cases and that tests assert
+        on behavior, not implementation details.
+    - path: "db/migrate/**"
+      instructions: >-
+        Confirm migrations are reversible, use strong_migrations-safe patterns,
+        and add indexes for foreign keys and frequently-queried columns.
+
+  # Native static analysis CodeRabbit runs for you (no CI wiring needed).
+  tools:
+    rubocop:
+      enabled: true
+    brakeman:
+      enabled: true
+    markdownlint:
+      enabled: true
+    gitleaks:
+      enabled: true
+
+chat:
+  auto_reply: true
+
+knowledge_base:
+  learnings:
+    scope: auto
