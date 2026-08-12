@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { submitForm } from "lib/json_request"
 
 export default class extends Controller {
   static targets = ["modal", "title", "content"]
@@ -16,23 +17,6 @@ export default class extends Controller {
 
   submit(event) {
     event.preventDefault()
-    const form = event.target
-    const formData = new FormData(form)
-
-    fetch(form.action, {
-      method: "POST",
-      body: formData,
-      headers: {
-        "X-CSRF-Token": document.querySelector("meta[name='csrf-token']").content,
-        "Accept": "text/html"
-      }
-    }).then(response => {
-      if (response.redirected) {
-        window.Turbo.visit(response.url)
-      } else {
-        this.close()
-        window.Turbo.visit(window.location.href)
-      }
-    })
+    submitForm(event.target, { reload: true, onSuccess: () => this.close() })
   }
 }

@@ -1,11 +1,6 @@
-require "net/http"
-
-class NotesApiClient
+class NotesApiClient < ApiClientBase
   BASE_URL = ENV.fetch("NOTES_API_URL", "http://localhost:3002")
-
-  def initialize(token)
-    @token = token
-  end
+  SERVICE_NAME = "Notes API".freeze
 
   # Notebooks
 
@@ -28,7 +23,7 @@ class NotesApiClient
   def move_note(id, notebook_id)         = post("/api/v1/notes/#{id}/move", notebook_id: notebook_id)
   def share_note(id, expires_in: nil)     = post("/api/v1/notes/#{id}/share", expires_in ? { expires_in: expires_in } : {})
   def similar_notes(id)                  = get("/api/v1/notes/#{id}/similar")
-  def unshare_note(id)                   = unshare("/api/v1/notes/#{id}/share")
+  def unshare_note(id)                   = delete("/api/v1/notes/#{id}/share")
   def pin_note(id)                       = post("/api/v1/notes/#{id}/pin", {})
   def unpin_note(id)                     = post("/api/v1/notes/#{id}/unpin", {})
   def favorite_note(id)                  = post("/api/v1/notes/#{id}/favorite", {})
@@ -82,7 +77,7 @@ class NotesApiClient
     uri = URI("#{BASE_URL}/api/v1/shared/#{shared_token}")
     request = Net::HTTP::Get.new(uri)
     request["Accept"] = "application/json"
-    self.class.execute(uri, request)
+    self.class.execute(request)
   end
 
   # Search
@@ -118,98 +113,4 @@ class NotesApiClient
   def update_template(id, attrs)         = patch("/api/v1/note_templates/#{id}", note_template: attrs)
   def delete_template(id)                = delete("/api/v1/note_templates/#{id}")
   def apply_template(id, notebook_id)    = post("/api/v1/note_templates/#{id}/apply", notebook_id: notebook_id)
-
-  private
-
-  def get(path, params = {})
-    uri = URI("#{BASE_URL}#{path}")
-    uri.query = URI.encode_www_form(params) if params.any?
-    request = Net::HTTP::Get.new(uri)
-    request["Authorization"] = "Bearer #{@token}"
-    request["Accept"] = "application/json"
-    perform(uri, request)
-  end
-
-  def get_raw(path, params = {})
-    uri = URI("#{BASE_URL}#{path}")
-    uri.query = URI.encode_www_form(params) if params.any?
-    request = Net::HTTP::Get.new(uri)
-    request["Authorization"] = "Bearer #{@token}"
-    response = self.class.connection.request(request)
-    response.body
-  end
-
-  def post(path, body)
-    uri = URI("#{BASE_URL}#{path}")
-    request = Net::HTTP::Post.new(uri)
-    request["Authorization"] = "Bearer #{@token}"
-    request["Content-Type"] = "application/json"
-    request.body = body.to_json
-    perform(uri, request)
-  end
-
-  def patch(path, body)
-    uri = URI("#{BASE_URL}#{path}")
-    request = Net::HTTP::Patch.new(uri)
-    request["Authorization"] = "Bearer #{@token}"
-    request["Content-Type"] = "application/json"
-    request.body = body.to_json
-    perform(uri, request)
-  end
-
-  def delete(path)
-    uri = URI("#{BASE_URL}#{path}")
-    request = Net::HTTP::Delete.new(uri)
-    request["Authorization"] = "Bearer #{@token}"
-    perform(uri, request)
-  end
-
-  def unshare(path)
-    uri = URI("#{BASE_URL}#{path}")
-    request = Net::HTTP::Delete.new(uri)
-    request["Authorization"] = "Bearer #{@token}"
-    perform(uri, request)
-  end
-
-  def perform(uri, request)
-    self.class.execute(uri, request)
-  rescue IOError, Errno::EPIPE
-    self.class.execute(uri, request)  # retry once with fresh connection
-  end
-
-  def self.connection
-    Thread.current[:notes_api_http] ||= begin
-      uri = URI(BASE_URL)
-      http = Net::HTTP.new(uri.host, uri.port)
-      http.use_ssl = uri.scheme == "https"
-      http.open_timeout = 5
-      http.read_timeout = 10
-      http.keep_alive_timeout = 30
-      http.start
-      http
-    end
-  end
-
-  def self.execute(uri, request)
-    response = connection.request(request)
-    parse_response(response)
-  rescue IOError, Errno::EPIPE
-    Thread.current[:notes_api_http] = nil
-    raise
-  rescue Errno::ECONNREFUSED, Net::OpenTimeout, Net::ReadTimeout
-    Thread.current[:notes_api_http] = nil
-    { "error" => "connection_failed", "message" => "Notes API is not reachable" }
-  end
-
-  def self.parse_response(response)
-    case response
-    when Net::HTTPNoContent
-      { "success" => true }
-    when Net::HTTPSuccess
-      JSON.parse(response.body)
-    else
-      body = begin JSON.parse(response.body) rescue response.body end
-      { "error" => response.code, "message" => body }
-    end
-  end
 end

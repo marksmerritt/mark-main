@@ -1,179 +1,75 @@
-import { Controller } from "@hotwired/stimulus"
+import BulkActionsController from "lib/bulk_actions_controller"
 
-export default class extends Controller {
-  static targets = ["checkbox", "bar", "count", "tagSelect", "notebookSelect"]
+export default class extends BulkActionsController {
+  static targets = ["tagSelect", "notebookSelect"]
   static values = {
     bulkTagUrl: String,
     bulkMoveUrl: String,
     bulkDeleteUrl: String,
     bulkFavoriteUrl: String,
-    bulkPinUrl: String,
-    csrfToken: String
+    bulkPinUrl: String
   }
 
-  toggle() {
-    this.updateBar()
-  }
-
-  toggleAll(event) {
-    const checked = event.target.checked
-    this.checkboxTargets.forEach(cb => cb.checked = checked)
-    this.updateBar()
-  }
-
-  clear() {
-    this.checkboxTargets.forEach(cb => cb.checked = false)
-    this.updateBar()
-  }
-
-  async bulkTag() {
+  bulkTag() {
     const ids = this.selectedIds()
-    if (ids.length === 0) return
+    if (ids.length === 0 || !this.hasTagSelectTarget) return
 
-    if (!this.hasTagSelectTarget) return
     const tagIds = Array.from(this.tagSelectTarget.selectedOptions).map(o => o.value)
     if (tagIds.length === 0) {
       alert("Select at least one tag to apply.")
       return
     }
 
-    try {
-      const response = await fetch(this.bulkTagUrlValue, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-CSRF-Token": this.csrfTokenValue
-        },
-        body: JSON.stringify({ note_ids: ids, tag_ids: tagIds })
-      })
-      const result = await response.json()
-      if (result.updated !== undefined) {
-        window.location.reload()
-      } else {
-        alert(result.error || "Failed to tag notes.")
-      }
-    } catch (e) {
-      alert("Failed to tag notes.")
-    }
+    this.bulkRequest(this.bulkTagUrlValue, { note_ids: ids, tag_ids: tagIds }, {
+      successKey: "updated",
+      errorMessage: "Failed to tag notes."
+    })
   }
 
-  async bulkMove() {
+  bulkMove() {
     const ids = this.selectedIds()
-    if (ids.length === 0) return
+    if (ids.length === 0 || !this.hasNotebookSelectTarget) return
 
-    if (!this.hasNotebookSelectTarget) return
     const notebookId = this.notebookSelectTarget.value
     if (!notebookId) {
       alert("Select a notebook to move notes to.")
       return
     }
 
-    try {
-      const response = await fetch(this.bulkMoveUrlValue, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-CSRF-Token": this.csrfTokenValue
-        },
-        body: JSON.stringify({ note_ids: ids, notebook_id: notebookId })
-      })
-      const result = await response.json()
-      if (result.updated !== undefined) {
-        window.location.reload()
-      } else {
-        alert(result.error || "Failed to move notes.")
-      }
-    } catch (e) {
-      alert("Failed to move notes.")
-    }
+    this.bulkRequest(this.bulkMoveUrlValue, { note_ids: ids, notebook_id: notebookId }, {
+      successKey: "updated",
+      errorMessage: "Failed to move notes."
+    })
   }
 
-  async bulkDelete() {
+  bulkDelete() {
     const ids = this.selectedIds()
     if (ids.length === 0) return
-
     if (!confirm(`Move ${ids.length} note(s) to trash?`)) return
 
-    try {
-      const response = await fetch(this.bulkDeleteUrlValue, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-CSRF-Token": this.csrfTokenValue
-        },
-        body: JSON.stringify({ note_ids: ids })
-      })
-      const result = await response.json()
-      if (result.deleted !== undefined) {
-        window.location.reload()
-      } else {
-        alert(result.error || "Failed to delete notes.")
-      }
-    } catch (e) {
-      alert("Failed to delete notes.")
-    }
+    this.bulkRequest(this.bulkDeleteUrlValue, { note_ids: ids }, {
+      successKey: "deleted",
+      errorMessage: "Failed to delete notes."
+    })
   }
 
-  async bulkFavorite() {
+  bulkFavorite() {
     const ids = this.selectedIds()
     if (ids.length === 0) return
 
-    try {
-      const response = await fetch(this.bulkFavoriteUrlValue, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-CSRF-Token": this.csrfTokenValue
-        },
-        body: JSON.stringify({ note_ids: ids, favorited: true })
-      })
-      const result = await response.json()
-      if (result.updated !== undefined) {
-        window.location.reload()
-      } else {
-        alert(result.error || "Failed to favorite notes.")
-      }
-    } catch (e) {
-      alert("Failed to favorite notes.")
-    }
+    this.bulkRequest(this.bulkFavoriteUrlValue, { note_ids: ids, favorited: true }, {
+      successKey: "updated",
+      errorMessage: "Failed to favorite notes."
+    })
   }
 
-  async bulkPin() {
+  bulkPin() {
     const ids = this.selectedIds()
     if (ids.length === 0) return
 
-    try {
-      const response = await fetch(this.bulkPinUrlValue, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-CSRF-Token": this.csrfTokenValue
-        },
-        body: JSON.stringify({ note_ids: ids, pinned: true })
-      })
-      const result = await response.json()
-      if (result.updated !== undefined) {
-        window.location.reload()
-      } else {
-        alert(result.error || "Failed to pin notes.")
-      }
-    } catch (e) {
-      alert("Failed to pin notes.")
-    }
-  }
-
-  updateBar() {
-    const count = this.selectedIds().length
-    this.countTarget.textContent = count
-
-    if (count > 0) {
-      this.barTarget.classList.remove("hidden")
-    } else {
-      this.barTarget.classList.add("hidden")
-    }
-  }
-
-  selectedIds() {
-    return this.checkboxTargets.filter(cb => cb.checked).map(cb => cb.value)
+    this.bulkRequest(this.bulkPinUrlValue, { note_ids: ids, pinned: true }, {
+      successKey: "updated",
+      errorMessage: "Failed to pin notes."
+    })
   }
 }

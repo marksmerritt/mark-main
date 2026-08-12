@@ -1,21 +1,6 @@
-require "net/http"
-
-class TradingJournalClient
+class TradingJournalClient < ApiClientBase
   BASE_URL = ENV.fetch("TRADING_JOURNAL_URL", "http://localhost:3001")
-
-  def initialize(token)
-    @token = token
-  end
-
-  # Auth
-
-  def self.authenticate(login:, password:)
-    uri = URI("#{BASE_URL}/api/v1/auth/token")
-    request = Net::HTTP::Post.new(uri)
-    request["Content-Type"] = "application/json"
-    request.body = { login: login, password: password }.to_json
-    execute(uri, request)
-  end
+  SERVICE_NAME = "Trading Journal".freeze
 
   # Trades
 
@@ -118,105 +103,15 @@ class TradingJournalClient
 
   private
 
-  def get(path, params = {})
-    uri = URI("#{BASE_URL}#{path}")
-    uri.query = URI.encode_www_form(params) if params.any?
-    request = Net::HTTP::Get.new(uri)
-    request["Authorization"] = "Bearer #{@token}"
-    request["Accept"] = "application/json"
-    perform(uri, request)
-  end
-
-  def get_raw(path, params = {})
-    uri = URI("#{BASE_URL}#{path}")
-    uri.query = URI.encode_www_form(params) if params.any?
-    request = Net::HTTP::Get.new(uri)
-    request["Authorization"] = "Bearer #{@token}"
-    response = self.class.connection.request(request)
-    response.body
-  end
-
-  def post(path, body)
-    uri = URI("#{BASE_URL}#{path}")
-    request = Net::HTTP::Post.new(uri)
-    request["Authorization"] = "Bearer #{@token}"
-    request["Content-Type"] = "application/json"
-    request.body = body.to_json
-    perform(uri, request)
-  end
-
-  def patch(path, body)
-    uri = URI("#{BASE_URL}#{path}")
-    request = Net::HTTP::Patch.new(uri)
-    request["Authorization"] = "Bearer #{@token}"
-    request["Content-Type"] = "application/json"
-    request.body = body.to_json
-    perform(uri, request)
-  end
-
-  def delete(path)
-    uri = URI("#{BASE_URL}#{path}")
-    request = Net::HTTP::Delete.new(uri)
-    request["Authorization"] = "Bearer #{@token}"
-    perform(uri, request)
-  end
-
   def post_csv(path, csv_content)
-    uri = URI("#{BASE_URL}#{path}")
     boundary = "----FormBoundary#{SecureRandom.hex(8)}"
-    body = ""
+    body = +""
     body << "--#{boundary}\r\n"
     body << "Content-Disposition: form-data; name=\"file\"; filename=\"import.csv\"\r\n"
     body << "Content-Type: text/csv\r\n\r\n"
     body << csv_content
     body << "\r\n--#{boundary}--\r\n"
 
-    request = Net::HTTP::Post.new(uri)
-    request["Authorization"] = "Bearer #{@token}"
-    request["Content-Type"] = "multipart/form-data; boundary=#{boundary}"
-    request.body = body
-    perform(uri, request)
-  end
-
-  def perform(uri, request)
-    self.class.execute(uri, request)
-  rescue IOError, Errno::EPIPE
-    self.class.execute(uri, request)  # retry once with fresh connection
-  end
-
-  def self.connection
-    Thread.current[:trading_journal_http] ||= begin
-      uri = URI(BASE_URL)
-      http = Net::HTTP.new(uri.host, uri.port)
-      http.use_ssl = uri.scheme == "https"
-      http.open_timeout = 5
-      http.read_timeout = 10
-      http.keep_alive_timeout = 30
-      http.start
-      http
-    end
-  end
-
-  def self.execute(uri, request)
-    response = connection.request(request)
-    parse_response(response)
-  rescue IOError, Errno::EPIPE
-    Thread.current[:trading_journal_http] = nil
-    raise
-  rescue Errno::ECONNREFUSED, Net::OpenTimeout, Net::ReadTimeout
-    Thread.current[:trading_journal_http] = nil
-    { "error" => "connection_failed", "message" => "Trading Journal is not reachable" }
-  end
-
-  def self.parse_response(response)
-    case response
-    when Net::HTTPNoContent
-      { "success" => true }
-    when Net::HTTPSuccess
-      JSON.parse(response.body)
-    else
-      body = begin JSON.parse(response.body) rescue response.body end
-      { "error" => response.code, "message" => body }
-    end
+    post_raw(path, body, "multipart/form-data; boundary=#{boundary}")
   end
 end

@@ -17,8 +17,8 @@ class EdgeFinderController < ApplicationController
     # Pre-compute shared data
     wins = @trades.select { |t| t["pnl"].to_f > 0 }
     total_count = @trades.count
-    overall_win_rate = total_count > 0 ? (wins.count.to_f / total_count * 100).round(1) : 0
-    overall_avg_pnl = total_count > 0 ? (@trades.sum { |t| t["pnl"].to_f } / total_count).round(2) : 0
+    @overall_win_rate = total_count > 0 ? (wins.count.to_f / total_count * 100).round(1) : 0
+    @overall_avg_pnl = total_count > 0 ? (@trades.sum { |t| t["pnl"].to_f } / total_count).round(2) : 0
 
     # Average position size for bucketing
     position_sizes = @trades.filter_map { |t|
@@ -30,27 +30,7 @@ class EdgeFinderController < ApplicationController
 
     # ── By Symbol ──
     symbol_groups = @trades.group_by { |t| (t["symbol"] || "Unknown").upcase }
-    symbol_groups.each do |symbol, trades|
-      stats = compute_edge_stats(trades)
-      next unless stats[:trade_count] >= 3
-      significant = stats[:trade_count] >= 10 && stats[:win_rate] > 55
-      edge = {
-        category: "Symbol",
-        name: symbol,
-        description: "#{symbol} trades",
-        win_rate: stats[:win_rate],
-        avg_pnl: stats[:avg_pnl],
-        total_pnl: stats[:total_pnl],
-        trade_count: stats[:trade_count],
-        significant: significant,
-        edge_score: compute_edge_score(stats, overall_win_rate, overall_avg_pnl)
-      }
-      if stats[:win_rate] < 40 && stats[:trade_count] >= 5
-        @anti_edges << edge
-      elsif significant
-        @edges << edge
-      end
-    end
+    collect_edges("Symbol", symbol_groups) { |symbol| [ symbol, "#{symbol} trades" ] }
 
     # ── By Time of Day ──
     hour_groups = @trades.group_by { |t|
@@ -58,27 +38,7 @@ class EdgeFinderController < ApplicationController
       hour = parse_hour(time_str)
       hour ? format_hour(hour) : nil
     }.reject { |k, _| k.nil? }
-    hour_groups.each do |hour_label, trades|
-      stats = compute_edge_stats(trades)
-      next unless stats[:trade_count] >= 3
-      significant = stats[:trade_count] >= 10 && stats[:win_rate] > 55
-      edge = {
-        category: "Time of Day",
-        name: hour_label,
-        description: "Trades entered at #{hour_label}",
-        win_rate: stats[:win_rate],
-        avg_pnl: stats[:avg_pnl],
-        total_pnl: stats[:total_pnl],
-        trade_count: stats[:trade_count],
-        significant: significant,
-        edge_score: compute_edge_score(stats, overall_win_rate, overall_avg_pnl)
-      }
-      if stats[:win_rate] < 40 && stats[:trade_count] >= 5
-        @anti_edges << edge
-      elsif significant
-        @edges << edge
-      end
-    end
+    collect_edges("Time of Day", hour_groups) { |hour_label| [ hour_label, "Trades entered at #{hour_label}" ] }
 
     # ── By Day of Week ──
     day_names = %w[Sunday Monday Tuesday Wednesday Thursday Friday Saturday]
@@ -90,27 +50,7 @@ class EdgeFinderController < ApplicationController
         nil
       end
     }.reject { |k, _| k.nil? }
-    day_groups.each do |wday, trades|
-      stats = compute_edge_stats(trades)
-      next unless stats[:trade_count] >= 3
-      significant = stats[:trade_count] >= 10 && stats[:win_rate] > 55
-      edge = {
-        category: "Day of Week",
-        name: day_names[wday],
-        description: "#{day_names[wday]} trades",
-        win_rate: stats[:win_rate],
-        avg_pnl: stats[:avg_pnl],
-        total_pnl: stats[:total_pnl],
-        trade_count: stats[:trade_count],
-        significant: significant,
-        edge_score: compute_edge_score(stats, overall_win_rate, overall_avg_pnl)
-      }
-      if stats[:win_rate] < 40 && stats[:trade_count] >= 5
-        @anti_edges << edge
-      elsif significant
-        @edges << edge
-      end
-    end
+    collect_edges("Day of Week", day_groups) { |wday| [ day_names[wday], "#{day_names[wday]} trades" ] }
 
     # ── By Position Size ──
     if avg_position_size > 0
@@ -128,27 +68,7 @@ class EdgeFinderController < ApplicationController
           "Large"
         end
       }.reject { |k, _| k.nil? }
-      size_groups.each do |bucket, trades|
-        stats = compute_edge_stats(trades)
-        next unless stats[:trade_count] >= 3
-        significant = stats[:trade_count] >= 10 && stats[:win_rate] > 55
-        edge = {
-          category: "Position Size",
-          name: "#{bucket} Positions",
-          description: "#{bucket}-sized positions relative to average",
-          win_rate: stats[:win_rate],
-          avg_pnl: stats[:avg_pnl],
-          total_pnl: stats[:total_pnl],
-          trade_count: stats[:trade_count],
-          significant: significant,
-          edge_score: compute_edge_score(stats, overall_win_rate, overall_avg_pnl)
-        }
-        if stats[:win_rate] < 40 && stats[:trade_count] >= 5
-          @anti_edges << edge
-        elsif significant
-          @edges << edge
-        end
-      end
+      collect_edges("Position Size", size_groups) { |bucket| [ "#{bucket} Positions", "#{bucket}-sized positions relative to average" ] }
     end
 
     # ── By Hold Duration ──
@@ -173,27 +93,7 @@ class EdgeFinderController < ApplicationController
         nil
       end
     }.reject { |k, _| k.nil? }
-    duration_groups.each do |bucket, trades|
-      stats = compute_edge_stats(trades)
-      next unless stats[:trade_count] >= 3
-      significant = stats[:trade_count] >= 10 && stats[:win_rate] > 55
-      edge = {
-        category: "Hold Duration",
-        name: bucket,
-        description: "#{bucket} trades",
-        win_rate: stats[:win_rate],
-        avg_pnl: stats[:avg_pnl],
-        total_pnl: stats[:total_pnl],
-        trade_count: stats[:trade_count],
-        significant: significant,
-        edge_score: compute_edge_score(stats, overall_win_rate, overall_avg_pnl)
-      }
-      if stats[:win_rate] < 40 && stats[:trade_count] >= 5
-        @anti_edges << edge
-      elsif significant
-        @edges << edge
-      end
-    end
+    collect_edges("Hold Duration", duration_groups) { |bucket| [ bucket, "#{bucket} trades" ] }
 
     # ── By Trade Direction ──
     direction_groups = @trades.group_by { |t|
@@ -206,27 +106,7 @@ class EdgeFinderController < ApplicationController
         nil
       end
     }.reject { |k, _| k.nil? }
-    direction_groups.each do |direction, trades|
-      stats = compute_edge_stats(trades)
-      next unless stats[:trade_count] >= 3
-      significant = stats[:trade_count] >= 10 && stats[:win_rate] > 55
-      edge = {
-        category: "Direction",
-        name: "#{direction} Trades",
-        description: "#{direction} side trades",
-        win_rate: stats[:win_rate],
-        avg_pnl: stats[:avg_pnl],
-        total_pnl: stats[:total_pnl],
-        trade_count: stats[:trade_count],
-        significant: significant,
-        edge_score: compute_edge_score(stats, overall_win_rate, overall_avg_pnl)
-      }
-      if stats[:win_rate] < 40 && stats[:trade_count] >= 5
-        @anti_edges << edge
-      elsif significant
-        @edges << edge
-      end
-    end
+    collect_edges("Direction", direction_groups) { |direction| [ "#{direction} Trades", "#{direction} side trades" ] }
 
     # ── By Setup/Tag ──
     tag_trades = @trades.select { |t| t["tags"].is_a?(Array) && t["tags"].any? }
@@ -239,27 +119,7 @@ class EdgeFinderController < ApplicationController
         tag_groups[tag_name] << t
       end
     end
-    tag_groups.each do |tag_name, trades|
-      stats = compute_edge_stats(trades)
-      next unless stats[:trade_count] >= 3
-      significant = stats[:trade_count] >= 10 && stats[:win_rate] > 55
-      edge = {
-        category: "Setup/Tag",
-        name: tag_name,
-        description: "Tagged: #{tag_name}",
-        win_rate: stats[:win_rate],
-        avg_pnl: stats[:avg_pnl],
-        total_pnl: stats[:total_pnl],
-        trade_count: stats[:trade_count],
-        significant: significant,
-        edge_score: compute_edge_score(stats, overall_win_rate, overall_avg_pnl)
-      }
-      if stats[:win_rate] < 40 && stats[:trade_count] >= 5
-        @anti_edges << edge
-      elsif significant
-        @edges << edge
-      end
-    end
+    collect_edges("Setup/Tag", tag_groups) { |tag_name| [ tag_name, "Tagged: #{tag_name}" ] }
 
     # ── By Month ──
     month_names = %w[_ January February March April May June July August September October November December]
@@ -271,53 +131,13 @@ class EdgeFinderController < ApplicationController
         nil
       end
     }.reject { |k, _| k.nil? }
-    month_groups.each do |month_num, trades|
-      stats = compute_edge_stats(trades)
-      next unless stats[:trade_count] >= 3
-      significant = stats[:trade_count] >= 10 && stats[:win_rate] > 55
-      edge = {
-        category: "Month",
-        name: month_names[month_num],
-        description: "Trades in #{month_names[month_num]}",
-        win_rate: stats[:win_rate],
-        avg_pnl: stats[:avg_pnl],
-        total_pnl: stats[:total_pnl],
-        trade_count: stats[:trade_count],
-        significant: significant,
-        edge_score: compute_edge_score(stats, overall_win_rate, overall_avg_pnl)
-      }
-      if stats[:win_rate] < 40 && stats[:trade_count] >= 5
-        @anti_edges << edge
-      elsif significant
-        @edges << edge
-      end
-    end
+    collect_edges("Month", month_groups) { |month_num| [ month_names[month_num], "Trades in #{month_names[month_num]}" ] }
 
     # ── By Stop Loss Usage ──
     stop_groups = @trades.group_by { |t|
       t["stop_loss"].to_f > 0 ? "With Stop Loss" : "Without Stop Loss"
     }
-    stop_groups.each do |label, trades|
-      stats = compute_edge_stats(trades)
-      next unless stats[:trade_count] >= 3
-      significant = stats[:trade_count] >= 10 && stats[:win_rate] > 55
-      edge = {
-        category: "Stop Loss",
-        name: label,
-        description: "Trades #{label.downcase}",
-        win_rate: stats[:win_rate],
-        avg_pnl: stats[:avg_pnl],
-        total_pnl: stats[:total_pnl],
-        trade_count: stats[:trade_count],
-        significant: significant,
-        edge_score: compute_edge_score(stats, overall_win_rate, overall_avg_pnl)
-      }
-      if stats[:win_rate] < 40 && stats[:trade_count] >= 5
-        @anti_edges << edge
-      elsif significant
-        @edges << edge
-      end
-    end
+    collect_edges("Stop Loss", stop_groups) { |label| [ label, "Trades #{label.downcase}" ] }
 
     # ── By Risk/Reward Ratio ──
     rr_groups = @trades.group_by { |t|
@@ -339,27 +159,7 @@ class EdgeFinderController < ApplicationController
         "R:R 3+"
       end
     }.reject { |k, _| k.nil? }
-    rr_groups.each do |bucket, trades|
-      stats = compute_edge_stats(trades)
-      next unless stats[:trade_count] >= 3
-      significant = stats[:trade_count] >= 10 && stats[:win_rate] > 55
-      edge = {
-        category: "Risk/Reward",
-        name: bucket,
-        description: "Trades with #{bucket}",
-        win_rate: stats[:win_rate],
-        avg_pnl: stats[:avg_pnl],
-        total_pnl: stats[:total_pnl],
-        trade_count: stats[:trade_count],
-        significant: significant,
-        edge_score: compute_edge_score(stats, overall_win_rate, overall_avg_pnl)
-      }
-      if stats[:win_rate] < 40 && stats[:trade_count] >= 5
-        @anti_edges << edge
-      elsif significant
-        @edges << edge
-      end
-    end
+    collect_edges("Risk/Reward", rr_groups) { |bucket| [ bucket, "Trades with #{bucket}" ] }
 
     # Sort edges by score descending
     @edges.sort_by! { |e| -e[:edge_score] }
@@ -403,6 +203,33 @@ class EdgeFinderController < ApplicationController
   end
 
   private
+
+  # Scores each group of trades and files it under @edges or @anti_edges.
+  # The block maps a group key to its [name, description].
+  def collect_edges(category, groups)
+    groups.each do |key, trades|
+      stats = compute_edge_stats(trades)
+      next unless stats[:trade_count] >= 3
+      name, description = yield(key)
+      significant = stats[:trade_count] >= 10 && stats[:win_rate] > 55
+      edge = {
+        category: category,
+        name: name,
+        description: description,
+        win_rate: stats[:win_rate],
+        avg_pnl: stats[:avg_pnl],
+        total_pnl: stats[:total_pnl],
+        trade_count: stats[:trade_count],
+        significant: significant,
+        edge_score: compute_edge_score(stats, @overall_win_rate, @overall_avg_pnl)
+      }
+      if stats[:win_rate] < 40 && stats[:trade_count] >= 5
+        @anti_edges << edge
+      elsif significant
+        @edges << edge
+      end
+    end
+  end
 
   def compute_edge_stats(trades)
     count = trades.count
