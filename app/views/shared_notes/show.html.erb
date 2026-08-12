@@ -31,7 +31,7 @@
 
   <div class="card" style="padding: 1.5rem 2rem;">
     <% if @note["content_html"].present? %>
-      <div class="text-content shared-note-content" style="line-height: 1.7;"><%= raw @note["content_html"] %></div>
+      <div class="text-content shared-note-content" style="line-height: 1.7;"><%= rich_text @note["content_html"] %></div>
     <% elsif @note["content"].present? %>
       <div class="text-content shared-note-content" style="line-height: 1.7;"><%= simple_format(@note["content"]) %></div>
     <% else %>

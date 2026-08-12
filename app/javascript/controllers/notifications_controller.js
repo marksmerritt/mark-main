@@ -89,17 +89,27 @@ export default class extends Controller {
 
     this.listTarget.innerHTML = items.map(item => {
       const color = severityColor[item.severity] || severityColor.info
-      const url = item.url ? ` href="${item.url}"` : ""
-      const tag = item.url ? "a" : "div"
+      const url = this.safeUrl(item.url) ? ` href="${this.escapeHtml(item.url)}"` : ""
+      const tag = url ? "a" : "div"
       return `<${tag}${url} class="notif-item">
         <span class="notif-icon" style="color: ${color}">
-          <span class="material-icons-outlined">${item.icon}</span>
+          <span class="material-icons-outlined">${this.escapeHtml(item.icon)}</span>
         </span>
         <div class="notif-content">
-          <span class="notif-title">${item.title}</span>
-          <span class="notif-message">${item.message || ""}</span>
+          <span class="notif-title">${this.escapeHtml(item.title)}</span>
+          <span class="notif-message">${this.escapeHtml(item.message || "")}</span>
         </div>
       </${tag}>`
     }).join("")
+  }
+
+  safeUrl(url) {
+    return typeof url === "string" && (url.startsWith("/") || url.startsWith("#"))
+  }
+
+  escapeHtml(text) {
+    const div = document.createElement("div")
+    div.textContent = text == null ? "" : text
+    return div.innerHTML
   }
 }

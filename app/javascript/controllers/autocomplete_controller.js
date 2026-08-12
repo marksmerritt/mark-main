@@ -32,7 +32,7 @@ export default class extends Controller {
 
     this.selectedIndex = -1
     this.listTarget.innerHTML = matches.map((item, i) =>
-      `<div class="autocomplete-item" data-index="${i}" data-action="click->autocomplete#select">${item}</div>`
+      `<div class="autocomplete-item" data-index="${i}" data-action="click->autocomplete#select">${this.escapeHtml(item)}</div>`
     ).join("")
     this.listTarget.classList.remove("hidden")
   }
@@ -76,5 +76,11 @@ export default class extends Controller {
 
   handleClickOutside(event) {
     if (!this.element.contains(event.target)) this.hide()
+  }
+
+  escapeHtml(text) {
+    const div = document.createElement("div")
+    div.textContent = text == null ? "" : text
+    return div.innerHTML
   }
 }

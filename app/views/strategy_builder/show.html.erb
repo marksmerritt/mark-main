@@ -401,7 +401,7 @@
   }
 
   // ── Build Your Strategy Filter ──
-  const allTrades = <%= raw @trades.map { |t|
+  const allTrades = <%= raw json_escape(@trades.map { |t|
     {
       symbol: (t["symbol"] || "").upcase,
       side: (t["side"] || t["direction"] || "").downcase,
@@ -409,7 +409,7 @@
       pnl: t["pnl"].to_f,
       setup: t["playbook_name"] || t["setup"] || ""
     }
-  }.to_json %>;
+  }.to_json) %>;
 
   function classifyTime(entryTime) {
     if (!entryTime) return "";
