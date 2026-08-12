@@ -43,6 +43,11 @@ Rails.application.routes.draw do
   resources :watchlists
   resources :playbooks
 
+  # Tag Analytics (AI-code-review benchmark feature)
+  get "tag_analytics", to: "tag_analytics#index", as: :tag_analytics
+  get "tag_analytics/report", to: "tag_analytics#report", as: :tag_analytics_report
+  post "tag_analytics/merge", to: "tag_analytics#merge", as: :tag_analytics_merge
+
   get 'position_calculator', to: 'position_calculator#index'
   post 'position_calculator', to: 'position_calculator#calculate'
 

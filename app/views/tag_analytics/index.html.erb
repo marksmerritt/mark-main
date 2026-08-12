@@ -1,0 +1,30 @@
+<% content_for :title, "Tag Analytics" %>
+
+<div class="tag-analytics">
+  <h1>Tag Analytics</h1>
+
+  <%# BENCHMARK ISSUE: reflected XSS — params[:q] rendered raw. %>
+  <p class="search-echo">Showing results for: <%= raw params[:q] %></p>
+
+  <%= form_with url: tag_analytics_report_path, method: :get, local: true do %>
+    <input type="text" name="title" placeholder="Report title">
+    <select name="sort">
+      <option value="name">Name</option>
+      <option value="total_pnl">Total P&amp;L</option>
+    </select>
+
+    <ul class="tag-list">
+      <% Array(@tags).each do |tag| %>
+        <li>
+          <label>
+            <input type="checkbox" name="tag_ids[]" value="<%= tag["id"] %>">
+            <%# BENCHMARK ISSUE: tag name is API-provided and emitted without escaping. %>
+            <%== tag["name"] %>
+          </label>
+        </li>
+      <% end %>
+    </ul>
+
+    <button type="submit">Build report</button>
+  <% end %>
+</div>
