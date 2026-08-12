@@ -1,4 +1,14 @@
 ENV["RAILS_ENV"] ||= "test"
+
+if ENV["COVERAGE"]
+  require "simplecov"
+  SimpleCov.start "rails" do
+    enable_coverage :branch
+    cover "app/**/*.rb"
+    group "Clients", "app/clients"
+  end
+end
+
 require_relative "../config/environment"
 require "rails/test_help"
 
