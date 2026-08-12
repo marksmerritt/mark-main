@@ -51,4 +51,10 @@ group :test do
   # Use system testing [https://guides.rubyonrails.org/testing.html#system-testing]
   gem "capybara"
   gem "selenium-webdriver"
+
+  # Code coverage reporting, enabled with COVERAGE=1 [https://github.com/simplecov-ruby/simplecov]
+  gem "simplecov", "~> 1.0.3", require: false
+
+  # Rails 7.2's test runner is not compatible with minitest 6
+  gem "minitest", "~> 5.25"
 end
